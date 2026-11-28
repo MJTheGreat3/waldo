@@ -1,0 +1,31 @@
+---
+# Jenkins runs natively on the server Mac as the logged-in user, under launchd.
+jenkins_user_home: "{{ lookup('env', 'HOME') }}"
+jenkins_home: "{{ jenkins_user_home }}/.jenkins"
+jenkins_secrets_dir: "{{ jenkins_user_home }}/.jenkins-secrets"
+jenkins_casc_dir: "{{ jenkins_home }}/casc"
+jenkins_port: 8081
+jenkins_listen: 127.0.0.1
+jenkins_java: /opt/homebrew/opt/openjdk@21/bin/java
+jenkins_war: /opt/homebrew/opt/jenkins-lts/libexec/jenkins.war
+jenkins_java_heap: 1g
+# Builds always use Colima, even if Docker Desktop or OrbStack changes the default context.
+jenkins_docker_host: "unix://{{ jenkins_user_home }}/.colima/default/docker.sock"
+jenkins_label: com.waldo.jenkins
+jenkins_plist: "{{ jenkins_user_home }}/Library/LaunchAgents/{{ jenkins_label }}.plist"
+
+jenkins_plugin_manager_version: "2.13.2"
+jenkins_plugin_manager_jar: "{{ jenkins_home }}/jenkins-plugin-manager-{{ jenkins_plugin_manager_version }}.jar"
+
+# The UI stays on localhost. Only /github-webhook/ is exposed publicly,
+# by a separate tunnel.
+jenkins_url: "http://localhost:{{ jenkins_port }}/"
+
+github_owner: MJTheGreat3
+github_repo: waldo
+
+# Secrets come from a vars file kept outside git:
+#   ansible-playbook provision.yml -e @~/.waldo-secrets.yml
+# Keys: DOCKERHUB_USER, DOCKERHUB_TOKEN, GITHUB_USER, GITHUB_TOKEN.
+# Missing keys leave the file on the server untouched.
+jenkins_secrets: {}
