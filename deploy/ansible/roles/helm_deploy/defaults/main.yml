@@ -5,4 +5,5 @@ helm_chart_path: "{{ playbook_dir }}/../helm/waldo"
 kube_context: kind-waldo
 dockerhub_user: ""
 image_tag: latest
-rollout_timeout: 120s
+# First install pulls the data store images and provisions volumes.
+rollout_timeout: 300s

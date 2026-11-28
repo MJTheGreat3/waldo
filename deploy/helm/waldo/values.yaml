@@ -14,3 +14,30 @@ frontend:
     limits:
       cpu: 200m
       memory: 128Mi
+
+# Data stores. Single replicas with local-path volumes: enough for the kind
+# cluster on the server Mac, sized to fit next to Jenkins and later ELK.
+postgres:
+  enabled: true
+  image: pgvector/pgvector:0.8.7-pg17
+  storage: 2Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
+redis:
+  enabled: true
+  image: redis:8.12-alpine
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 500m
+      memory: 128Mi
+
