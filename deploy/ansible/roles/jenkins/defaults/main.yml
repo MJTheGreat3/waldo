@@ -9,6 +9,8 @@ jenkins_listen: 127.0.0.1
 jenkins_java: /opt/homebrew/opt/openjdk@21/bin/java
 jenkins_war: /opt/homebrew/opt/jenkins-lts/libexec/jenkins.war
 jenkins_java_heap: 1g
+# Builds always use Colima, even if Docker Desktop or OrbStack changes the default context.
+jenkins_docker_host: "unix://{{ jenkins_user_home }}/.colima/default/docker.sock"
 jenkins_label: com.waldo.jenkins
 jenkins_plist: "{{ jenkins_user_home }}/Library/LaunchAgents/{{ jenkins_label }}.plist"
 
