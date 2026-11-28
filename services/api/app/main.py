@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
+from app.deps import dependency_checks
 from app.logs import request_id, setup_logging
 
 SERVICE = "api"
@@ -25,10 +26,9 @@ LATENCY = Histogram(
     "http_request_duration_seconds", "HTTP request latency", ["method", "route"]
 )
 
-# Readiness checks for dependencies, filled in as services are added
-# (database and Redis in the next PRs). Each returns True when healthy.
+# Readiness checks for dependencies. Each returns True when healthy.
 ReadyCheck = Callable[[], Awaitable[bool]]
-ready_checks: dict[str, ReadyCheck] = {}
+ready_checks: dict[str, ReadyCheck] = dependency_checks()
 
 app = FastAPI(title="Waldo API", version=VERSION)
 
