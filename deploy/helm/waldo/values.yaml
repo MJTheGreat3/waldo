@@ -41,3 +41,15 @@ redis:
       cpu: 500m
       memory: 128Mi
 
+storage:
+  enabled: true
+  image: chrislusf/seaweedfs:4.55
+  bucket: waldo-images
+  storageSize: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 256Mi
