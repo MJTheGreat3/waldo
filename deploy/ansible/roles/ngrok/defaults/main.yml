@@ -1,0 +1,14 @@
+---
+# Public tunnel for the GitHub webhook only. Everything else gets a 404.
+ngrok_user_home: "{{ lookup('env', 'HOME') }}"
+ngrok_bin: /opt/homebrew/bin/ngrok
+ngrok_config_dir: "{{ ngrok_user_home }}/.config/waldo-ngrok"
+ngrok_config: "{{ ngrok_config_dir }}/ngrok.yml"
+ngrok_label: com.waldo.ngrok
+ngrok_plist: "{{ ngrok_user_home }}/Library/LaunchAgents/{{ ngrok_label }}.plist"
+ngrok_upstream: http://127.0.0.1:8081
+ngrok_allowed_path: /github-webhook/
+
+# From the secrets file kept outside git (-e @~/.waldo-secrets.yml)
+ngrok_authtoken: ""
+ngrok_domain: ""

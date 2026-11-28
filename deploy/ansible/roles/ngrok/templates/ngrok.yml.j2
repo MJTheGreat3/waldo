@@ -1,0 +1,18 @@
+# Managed by Ansible (roles/ngrok). Contains the authtoken: mode 0600, never commit.
+version: 3
+agent:
+  authtoken: {{ ngrok_authtoken }}
+endpoints:
+  - name: jenkins-webhook
+    url: https://{{ ngrok_domain }}
+    upstream:
+      url: {{ ngrok_upstream }}
+    traffic_policy:
+      on_http_request:
+        - expressions:
+            - "!req.url.path.startsWith('{{ ngrok_allowed_path }}')"
+          actions:
+            - type: custom-response
+              config:
+                status_code: 404
+                body: not found
