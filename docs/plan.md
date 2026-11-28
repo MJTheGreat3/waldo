@@ -7,15 +7,15 @@ Where this plan and the SRS disagree, this plan wins. The differences are:
 - Docker Hub instead of GHCR (the course rubric asks for Docker Hub).
 - ELK added for logs (rubric). Prometheus and Grafana stay for metrics.
 - HashiCorp Vault for runtime secrets (rubric). Ansible Vault only for bootstrap variables.
-- Jenkins runs on the server Mac and deploys locally. Provisioning roles run from a dev laptop over Tailscale SSH.
+- Jenkins runs on the server Mac and deploys locally (ADR-005). The GitHub webhook reaches it through ngrok; Tailscale is not used.
 
 ## Rubric mapping
 
 | Rubric item | Where it is covered |
 | --- | --- |
-| Jenkins with GitHub hook trigger | P0, webhook through Tailscale Funnel |
+| Jenkins with GitHub hook trigger | P0, webhook through ngrok |
 | Docker and Compose | P1 |
-| Ansible playbooks, roles for the advanced mark | P0 `helm_deploy`, P1 roles, P6 cleanup |
+| Ansible playbooks, roles for the advanced mark | P0 `helm_deploy`, `jenkins`, `ngrok`; P1 roles; P6 cleanup |
 | Kubernetes | kind on the server Mac, Helm charts |
 | ELK with a Kibana dashboard | P5 |
 | Push to Docker Hub | P0 |
@@ -28,9 +28,10 @@ Where this plan and the SRS disagree, this plan wins. The differences are:
 
 ## Infrastructure
 
-- **Server Mac** (M5 Pro, 16 GB): Jenkins (native, port 8081), Colima capped at 10 GB, kind, Vault, ELK, Prometheus, Grafana, Tailscale with Funnel. Funnel only exposes `/github-webhook/`.
+- **Server Mac** (MacBook Air M5, 16 GB): Jenkins (native, `localhost:8081`), Colima capped at 10 GB, kind, and later Vault, ELK, Prometheus and Grafana. The app is served at `localhost:8080`.
+- **ngrok** on a static free domain exposes only `/github-webhook/`; every other path returns 404, so the Jenkins UI stays private.
 - **Dev laptops**: code and open PRs only. Images are arm64.
-- Everything reaches the server over Tailscale. Setup steps are in [runbook.md](runbook.md).
+- The server is set up with `deploy/ansible/provision.yml`; secrets live in `~/.waldo-secrets.yml` outside git. Steps are in [runbook.md](runbook.md).
 
 ## Stack (proposed, to confirm with Dheeraj)
 
@@ -65,12 +66,12 @@ Kyverno `verifyImages` on the cluster rejects unsigned images. Deploys are rolli
 
 ### P0: Walking skeleton
 
-Repo, CODEOWNERS and PR template are done, along with a hello-world frontend, Helm chart, Ansible `helm_deploy` role and a Jenkinsfile.
+Done: repo, CODEOWNERS, PR template, hello-world frontend, Helm chart, Jenkinsfile, and the Ansible roles `helm_deploy`, `jenkins` (configuration as code) and `ngrok` (webhook tunnel). The server Mac runs Colima, kind, Jenkins and ngrok, the Docker Hub and GitHub credentials are loaded, and the GitHub webhook triggers builds. ADR-005 is written.
 
-Still to do: on the server Mac, set up Tailscale on all machines, Colima, kind, Jenkins, Funnel, the Docker Hub token and the GitHub webhook. In the repo, set branch protection once Jenkins reports a check, and write ADR-005.
+Still to do: branch protection on `main` (one approval plus the `continuous-integration/jenkins/pr-merge` check).
 
 - SRS: NFR-004, NFR-014, NFR-020, AC-11, ADR-005
-- Exit: a merged PR changes the footer version on Dheeraj's laptop with no manual step.
+- Exit: a merged PR changes the footer version at `localhost:8080` with no manual step. Met with PRs #2 and #4.
 
 ### P1: App skeletons
 
@@ -78,7 +79,7 @@ Every service gets a multi-stage Dockerfile, `.dockerignore`, non-root user, pin
 
 - Services: api (`/health/live`, `/health/ready`, `/metrics`), worker, matcher (`/health`, `/ready`, `/model-info`, `/metrics`), Postgres with pgvector, Redis, MinIO.
 - Also: compose file for local dev, DB migration tool, structured JSON logs with request ids, Hadolint in CI, unit-test scaffolding, Makefile, reduced-resource profile doc, ADR-001.
-- Ansible roles: `docker`, `kind`, `jenkins`, `helm_deploy`.
+- Ansible roles: `colima`, `kind` (`jenkins`, `ngrok` and `helm_deploy` exist from P0).
 - SRS: FR-027, FR-028 (endpoints), NFR-013, NFR-015, NFR-016, NFR-020, AC-10
 - Exit: `docker compose up` works locally and the pipeline deploys all services to kind with probes green.
 
@@ -172,8 +173,9 @@ One gate per PR, report-only first and then blocking: Gitleaks, Semgrep, Trivy f
 | Risk | Plan |
 | --- | --- |
 | 16 GB is tight for ELK plus kind plus Jenkins | Colima cap of 10 GB, ES heap 512 MB, scale ELK to zero when not demoing |
-| Server Mac sleeps or Tailscale drops | `pmset` and `caffeinate`, keep on power, runbook for manual deploy |
-| Funnel path restriction unavailable | small nginx in front forwarding only `/github-webhook/` |
+| Server Mac sleeps or ngrok drops | `pmset` and `caffeinate`, keep on power; Jenkins and ngrok run under launchd with `KeepAlive`; runbook for manual deploy |
+| ngrok unavailable or free-tier limits hit | switch the job to SCM polling until the tunnel is back |
+| Another app takes port 8080 or the Docker context | Jenkins pins `DOCKER_HOST` to Colima; runbook covers freeing 8080 |
 | Matcher model too heavy or inaccurate | small ONNX model, labelled set and gate catch regressions early |
 | Time runs out | cut order above, mandatory rubric items protected |
 

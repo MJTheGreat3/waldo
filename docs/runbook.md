@@ -1,8 +1,8 @@
 # Runbook
 
-## P0: set up the server (M5 MacBook Pro)
+## Set up the server (MacBook Air M5)
 
-Do these on the server Mac. Every manual step here should later move into an Ansible role.
+Everything runs on this one Mac as the logged-in user. Jenkins and ngrok are set up by Ansible; the steps below are the parts that are still manual.
 
 ### 1. Keep the Mac awake
 
@@ -11,80 +11,97 @@ sudo pmset -a sleep 0 disablesleep 1
 caffeinate -dimsu &
 ```
 
-Keep it on power.
+Keep it on power and logged in (Jenkins and ngrok run as launchd user agents).
 
 ### 2. Tools
 
 ```
-brew install colima docker kubectl kind helm ansible tailscale jenkins-lts openjdk@21 gh
+brew install colima docker docker-buildx kind helm ansible kubernetes-cli jenkins-lts
+brew install --cask ngrok
 ```
 
-Start the container runtime with a memory cap that leaves room for macOS:
+Tell the Docker CLI where buildx lives, in `~/.docker/config.json`:
 
 ```
-colima start --cpu 6 --memory 10 --disk 60 --arch aarch64
-docker info | grep -i architecture   # expect aarch64
+"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]
 ```
 
-### 3. Tailscale
-
-Sign in on all three machines. Confirm the teammate can reach the server:
+### 3. Container runtime and cluster
 
 ```
-tailscale status
-ssh <user>@<server-tailscale-name>
-```
-
-### 4. kind cluster
-
-```
+colima start --cpu 6 --memory 10 --disk 60 --arch aarch64 --vm-type vz --mount-type virtiofs
+docker context use colima
 kind create cluster --config deploy/kind/kind-config.yaml
 kubectl config use-context kind-waldo
 kubectl get nodes
 ```
 
-The frontend NodePort 30080 is published on the Mac at port 8080, so `http://<server-tailscale-name>:8080` works from any tailnet machine.
+The frontend NodePort 30080 is published on the Mac at port 8080.
 
-### 5. Jenkins
+### 4. Secrets file
 
-```
-brew services start jenkins-lts
-```
+Create `~/.waldo-secrets.yml` with mode 600. It is outside the repo and must never be committed.
 
-Open `http://localhost:8080` is taken by the app, so move Jenkins to 8081:
-edit `~/Library/LaunchAgents/homebrew.mxcl.jenkins-lts.plist`, set `--httpPort=8081`, then `brew services restart jenkins-lts`.
-
-In Jenkins:
-
-1. Install suggested plugins, plus GitHub, Pipeline: Multibranch, Credentials Binding.
-2. Add credential `dockerhub` (username with password): the Docker Hub user and an access token, not the password.
-3. New item, Multibranch Pipeline, source GitHub, repo `waldo`, script path `ci/Jenkinsfile`.
-4. Enable "GitHub hook trigger for GITScm polling".
-5. Make sure the `jenkins` user can run `docker`, `kubectl`, `helm` and `ansible-playbook` (PATH is set in the Jenkinsfile for Homebrew), and has the kubeconfig for `kind-waldo`.
-
-### 6. Webhook through Tailscale Funnel
-
-Expose only the webhook path, not the whole Jenkins UI:
-
-```
-tailscale funnel --bg --set-path /github-webhook/ http://localhost:8081/github-webhook/
-tailscale funnel status
+```yaml
+jenkins_secrets:
+  DOCKERHUB_USER: <docker hub username>
+  DOCKERHUB_TOKEN: <docker hub access token, Read & Write>
+  GITHUB_USER: <github username>
+  GITHUB_TOKEN: <classic token with the repo scope>
+ngrok_authtoken: <ngrok authtoken>
+ngrok_domain: <static domain>.ngrok-free.dev
 ```
 
-In GitHub, repo Settings, Webhooks:
+```
+chmod 600 ~/.waldo-secrets.yml
+```
 
-- Payload URL: `https://<server>.<tailnet>.ts.net/github-webhook/`
+### 5. Jenkins and ngrok
+
+```
+cd deploy/ansible
+ansible-playbook provision.yml -e @~/.waldo-secrets.yml
+```
+
+This runs two roles:
+
+- `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt`, and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
+- `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
+
+The playbook is safe to rerun. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
+
+Jenkins login: user `admin`, password in `~/.jenkins-secrets/JENKINS_ADMIN_PASSWORD`. The UI is only at `http://localhost:8081`.
+
+### 6. GitHub webhook (repo admin)
+
+In the repo, Settings, Webhooks, Add webhook:
+
+- Payload URL: `https://<ngrok domain>/github-webhook/`
 - Content type: `application/json`
-- Events: push and pull requests
-- Set a secret and add the same secret in Jenkins.
+- Secret: contents of `~/.jenkins-secrets/GITHUB_WEBHOOK_SECRET` (`pbcopy < ~/.jenkins-secrets/GITHUB_WEBHOOK_SECRET`)
+- Events: pushes and pull requests
 
-If Funnel path restriction is not available in your Tailscale version, put a small nginx in front that only forwards `/github-webhook/`.
+GitHub sends a ping on save. Jenkins logs `PING webhook received` in `~/.jenkins/jenkins.log`.
 
-### 7. Acceptance test for P0
+### 7. Branch protection (repo admin)
 
-1. Edit `services/frontend/public/index.html` on a branch, open a PR, get a review, merge.
-2. Jenkins builds, pushes `<dockerhub-user>/waldo-frontend:<sha>`, deploys with Ansible and Helm.
-3. Refresh `http://<server-tailscale-name>:8080` from the teammate's laptop. The footer shows the new commit hash.
+Settings, Branches, rule for `main`: require a pull request with one approval, dismiss stale approvals, require the `continuous-integration/jenkins/pr-merge` check, and do not allow bypassing.
+
+### 8. Acceptance test
+
+1. Change `services/frontend/public/index.html` on a branch, open a PR, get a review and a green check, merge.
+2. Jenkins builds, pushes `<dockerhub-user>/waldo-frontend:<sha>`, deploys with Ansible and Helm, and smoke-tests.
+3. `http://localhost:8080` shows the new commit hash in the footer.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| Smoke test fails but the pod is running | Something else holds port 8080: `lsof -nP -iTCP:8080 -sTCP:LISTEN`. Stop it. |
+| Builds land in Docker Desktop or OrbStack | Jenkins pins `DOCKER_HOST` to Colima. For your own shell, run `docker context use colima`. |
+| Jenkins does not start | `tail -100 ~/.jenkins/jenkins.log`. A JCasC error names the bad key in the template. |
+| Webhook builds do not start | `tail ~/.config/waldo-ngrok/ngrok.log`, and check Recent Deliveries on the GitHub webhook page. |
+| Restart a service | `launchctl kickstart -k gui/$(id -u)/com.waldo.jenkins` (or `com.waldo.ngrok`) |
 
 ## Manual deploy (when Jenkins is down)
 
@@ -100,4 +117,4 @@ kind delete cluster --name waldo
 kind create cluster --config deploy/kind/kind-config.yaml
 ```
 
-Then rerun the Jenkins job on `main`.
+Then rerun the Jenkins job on `main`. To rebuild Jenkins too, remove `~/.jenkins` and rerun `provision.yml`.
