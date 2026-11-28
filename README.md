@@ -24,9 +24,14 @@ docs/adr/            architecture decision records
 ## Run locally
 
 ```
-docker compose up --build
+cp .env.example .env        # optional: change ports or local passwords
+docker compose up --build --wait
 open http://localhost:8080
 ```
+
+This starts the frontend, api (`:8000`), worker, matcher (`:8001`), Postgres with pgvector, Redis, and SeaweedFS as the S3 store for photos (`:8333`). Check readiness with `curl localhost:8000/health/ready`. On the server Mac, kind already uses 8080, so set `FRONTEND_PORT` in `.env`.
+
+`docker compose down` stops everything and keeps the data; add `-v` to wipe it.
 
 ## Contributing
 
