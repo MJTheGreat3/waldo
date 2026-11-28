@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Managed by Ansible (roles/ngrok) -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ ngrok_label }}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ ngrok_bin }}</string>
+    <string>start</string>
+    <string>--all</string>
+    <string>--config</string>
+    <string>{{ ngrok_config }}</string>
+    <string>--log</string>
+    <string>stdout</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>{{ ngrok_config_dir }}/ngrok.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ ngrok_config_dir }}/ngrok.log</string>
+</dict>
+</plist>

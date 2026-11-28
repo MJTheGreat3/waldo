@@ -1,0 +1,59 @@
+---
+- name: Require ngrok settings
+  ansible.builtin.assert:
+    that:
+      - ngrok_authtoken | length > 0
+      - ngrok_domain | length > 0
+    fail_msg: "Pass ngrok_authtoken and ngrok_domain, e.g. -e @~/.waldo-secrets.yml"
+
+- name: Install ngrok
+  community.general.homebrew_cask:
+    name: ngrok
+    state: present
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: "{{ ngrok_config_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Write ngrok config
+  ansible.builtin.template:
+    src: ngrok.yml.j2
+    dest: "{{ ngrok_config }}"
+    mode: "0600"
+  notify: Restart ngrok
+
+- name: Check the config
+  ansible.builtin.command: "{{ ngrok_bin }} config check --config {{ ngrok_config }}"
+  changed_when: false
+
+- name: Write launchd agent
+  ansible.builtin.template:
+    src: ngrok.plist.j2
+    dest: "{{ ngrok_plist }}"
+    mode: "0644"
+  notify: Restart ngrok
+
+- name: Make sure the agent is loaded
+  ansible.builtin.shell: |
+    launchctl print gui/$(id -u)/{{ ngrok_label }} >/dev/null 2>&1 && exit 0
+    launchctl bootstrap gui/$(id -u) {{ ngrok_plist }} && echo loaded
+  register: ngrok_load
+  changed_when: "'loaded' in ngrok_load.stdout"
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Check the webhook path is reachable and the rest is blocked
+  ansible.builtin.uri:
+    url: "https://{{ ngrok_domain }}{{ item.path }}"
+    method: GET
+    status_code: "{{ item.status }}"
+  loop:
+    - { path: /login, status: 404 }
+    - { path: "{{ ngrok_allowed_path }}", status: [200, 405] }
+  register: ngrok_probe
+  until: ngrok_probe is succeeded
+  retries: 10
+  delay: 3
