@@ -1,0 +1,103 @@
+{{- with .Values.storage }}
+{{- if .enabled }}
+# SeaweedFS as the S3 store for item photos (MinIO no longer publishes images).
+apiVersion: v1
+kind: Service
+metadata:
+  name: waldo-storage
+  labels: {{- include "waldo.labels" (dict "name" "storage") | nindent 4 }}
+spec:
+  selector: {{- include "waldo.selector" (dict "name" "storage") | nindent 4 }}
+  ports:
+    - name: s3
+      port: 8333
+    - name: master
+      port: 9333
+    # weed shell (bucket job) talks to the master over gRPC on port + 10000.
+    - name: master-grpc
+      port: 19333
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: waldo-storage
+  labels: {{- include "waldo.labels" (dict "name" "storage") | nindent 4 }}
+spec:
+  serviceName: waldo-storage
+  replicas: 1
+  selector:
+    matchLabels: {{- include "waldo.selector" (dict "name" "storage") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "waldo.labels" (dict "name" "storage") | nindent 8 }}
+    spec:
+      {{- include "waldo.podSecurity" (dict "uid" 1000 "gid" 1000) | nindent 6 }}
+      containers:
+        - name: storage
+          image: {{ .image }}
+          args: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-volume.max=8"]
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-access-key }
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-secret-key }
+          ports:
+            - containerPort: 8333
+            - containerPort: 9333
+            - containerPort: 19333
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8333 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /cluster/healthz, port: 9333 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          {{- include "waldo.containerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .storageSize }}
+---
+# Creates the photo bucket after every install or upgrade. Idempotent.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: waldo-storage-bucket
+  labels: {{- include "waldo.labels" (dict "name" "storage-bucket") | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      {{- include "waldo.podSecurity" (dict "uid" 1000 "gid" 1000) | nindent 6 }}
+      containers:
+        - name: create-bucket
+          image: {{ .image }}
+          command: ["sh", "-c"]
+          # weed shell exits 1 if the bucket exists, so check first.
+          args:
+            - |
+              m=waldo-storage:9333
+              if echo 's3.bucket.list' | weed shell -master=$m | grep -qw '{{ .bucket }}'; then
+                echo "bucket {{ .bucket }} exists"
+              else
+                echo 's3.bucket.create -name {{ .bucket }}' | weed shell -master=$m
+              fi
+          {{- include "waldo.containerSecurity" . | nindent 10 }}
+          resources:
+            limits: { cpu: 100m, memory: 64Mi }
+{{- end }}
+{{- end }}
