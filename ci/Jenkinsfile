@@ -9,6 +9,7 @@ def SERVICES = [
   [name: 'frontend', python: false],
   [name: 'api',      python: true],
   [name: 'matcher',  python: true],
+  [name: 'worker',   python: true],
 ]
 
 pipeline {
