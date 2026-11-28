@@ -1,0 +1,74 @@
+# Managed by Ansible (roles/jenkins). Edit here, not in the Jenkins UI.
+# ${NAME} values are read from files in {{ jenkins_secrets_dir }}.
+jenkins:
+  systemMessage: "Waldo CI. Configured as code; UI changes are overwritten."
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  crumbIssuer: standard
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub
+              description: Docker Hub user and access token
+              username: "${DOCKERHUB_USER:-unset}"
+              password: "${DOCKERHUB_TOKEN:-unset}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: github
+              description: GitHub token for branch scanning and commit status
+              username: "${GITHUB_USER:-unset}"
+              password: "${GITHUB_TOKEN:-unset}"
+          - string:
+              scope: GLOBAL
+              id: github-webhook-secret
+              description: Shared secret for the GitHub webhook
+              secret: "${GITHUB_WEBHOOK_SECRET}"
+
+unclassified:
+  location:
+    url: "{{ jenkins_url }}"
+  gitHubPluginConfig:
+    hookSecretConfigs:
+      - credentialsId: github-webhook-secret
+
+jobs:
+  - script: |
+      multibranchPipelineJob('waldo') {
+        branchSources {
+          branchSource {
+            source {
+              github {
+                id('waldo-github')
+                repoOwner('{{ github_owner }}')
+                repository('{{ github_repo }}')
+                repositoryUrl('https://github.com/{{ github_owner }}/{{ github_repo }}')
+                configuredByUrl(false)
+                credentialsId('github')
+                traits {
+                  gitHubBranchDiscovery { strategyId(1) }
+                  gitHubPullRequestDiscovery { strategyId(1) }
+                }
+              }
+            }
+          }
+        }
+        factory {
+          workflowBranchProjectFactory { scriptPath('ci/Jenkinsfile') }
+        }
+        orphanedItemStrategy {
+          discardOldItems { numToKeep(10) }
+        }
+      }

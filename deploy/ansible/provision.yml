@@ -1,0 +1,8 @@
+---
+# Sets up the server Mac. Secrets come from a file kept outside git.
+# Usage: ansible-playbook provision.yml -e @~/.waldo-secrets.yml
+- name: Provision the Waldo server
+  hosts: server
+  gather_facts: false
+  roles:
+    - jenkins

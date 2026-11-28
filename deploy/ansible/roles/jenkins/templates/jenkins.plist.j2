@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Managed by Ansible (roles/jenkins) -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ jenkins_label }}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ jenkins_java }}</string>
+    <string>-Xmx{{ jenkins_java_heap }}</string>
+    <string>-Djava.awt.headless=true</string>
+    <string>-Djenkins.install.runSetupWizard=false</string>
+    <string>-jar</string>
+    <string>{{ jenkins_war }}</string>
+    <string>--httpListenAddress={{ jenkins_listen }}</string>
+    <string>--httpPort={{ jenkins_port }}</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>JENKINS_HOME</key>
+    <string>{{ jenkins_home }}</string>
+    <key>CASC_JENKINS_CONFIG</key>
+    <string>{{ jenkins_casc_dir }}</string>
+    <key>SECRETS</key>
+    <string>{{ jenkins_secrets_dir }}</string>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>{{ jenkins_home }}/jenkins.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ jenkins_home }}/jenkins.log</string>
+</dict>
+</plist>

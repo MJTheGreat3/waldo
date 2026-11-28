@@ -1,0 +1,91 @@
+---
+- name: Install Java and Jenkins LTS
+  community.general.homebrew:
+    name: [openjdk@21, jenkins-lts]
+    state: present
+
+- name: Create Jenkins directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ jenkins_home }}", mode: "0755" }
+    - { path: "{{ jenkins_home }}/plugins", mode: "0755" }
+    - { path: "{{ jenkins_casc_dir }}", mode: "0755" }
+    - { path: "{{ jenkins_secrets_dir }}", mode: "0700" }
+
+- name: Generate admin password and webhook secret if missing
+  ansible.builtin.shell: |
+    umask 077
+    openssl rand -hex 24 > {{ jenkins_secrets_dir }}/{{ item }}
+  args:
+    creates: "{{ jenkins_secrets_dir }}/{{ item }}"
+  loop: [JENKINS_ADMIN_PASSWORD, GITHUB_WEBHOOK_SECRET]
+  notify: Restart jenkins
+
+- name: Write provided secrets
+  ansible.builtin.copy:
+    dest: "{{ jenkins_secrets_dir }}/{{ item.key }}"
+    content: "{{ item.value }}"
+    mode: "0600"
+  loop: "{{ jenkins_secrets | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  notify: Restart jenkins
+
+- name: Download the plugin installation manager
+  ansible.builtin.get_url:
+    url: "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{ jenkins_plugin_manager_version }}/jenkins-plugin-manager-{{ jenkins_plugin_manager_version }}.jar"
+    dest: "{{ jenkins_plugin_manager_jar }}"
+    mode: "0644"
+
+- name: Copy plugin list
+  ansible.builtin.copy:
+    src: plugins.txt
+    dest: "{{ jenkins_home }}/plugins.txt"
+    mode: "0644"
+  register: plugin_list
+
+- name: Install plugins
+  ansible.builtin.command: >
+    {{ jenkins_java }} -jar {{ jenkins_plugin_manager_jar }}
+    --war {{ jenkins_war }}
+    --plugin-download-directory {{ jenkins_home }}/plugins
+    --plugin-file {{ jenkins_home }}/plugins.txt
+  when: plugin_list.changed
+  notify: Restart jenkins
+
+- name: Write configuration as code
+  ansible.builtin.template:
+    src: jenkins.yaml.j2
+    dest: "{{ jenkins_casc_dir }}/jenkins.yaml"
+    mode: "0644"
+  notify: Restart jenkins
+
+- name: Write launchd agent
+  ansible.builtin.template:
+    src: jenkins.plist.j2
+    dest: "{{ jenkins_plist }}"
+    mode: "0644"
+  notify: Restart jenkins
+
+- name: Make sure the agent is loaded
+  ansible.builtin.shell: |
+    launchctl print gui/$(id -u)/{{ jenkins_label }} >/dev/null 2>&1 && exit 0
+    launchctl bootstrap gui/$(id -u) {{ jenkins_plist }} && echo loaded
+  register: jenkins_load
+  changed_when: "'loaded' in jenkins_load.stdout"
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Jenkins to answer
+  ansible.builtin.uri:
+    url: "http://{{ jenkins_listen }}:{{ jenkins_port }}/login"
+    status_code: 200
+  register: jenkins_up
+  until: jenkins_up.status == 200
+  retries: 40
+  delay: 5
