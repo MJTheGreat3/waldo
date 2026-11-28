@@ -1,0 +1,54 @@
+{{- with .Values.matcher }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: waldo-matcher
+  labels: {{- include "waldo.labels" (dict "name" "matcher") | nindent 4 }}
+spec:
+  selector: {{- include "waldo.selector" (dict "name" "matcher") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waldo-matcher
+  labels: {{- include "waldo.labels" (dict "name" "matcher") | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "waldo.selector" (dict "name" "matcher") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "waldo.labels" (dict "name" "matcher") | nindent 8 }}
+    spec:
+      {{- include "waldo.appPodSecurity" . | nindent 6 }}
+      containers:
+        - name: matcher
+          image: {{ include "waldo.image" (dict "root" $ "name" "matcher") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            {{- include "waldo.commonEnv" $ | nindent 12 }}
+            - name: MODEL_VERSION
+              value: {{ .modelVersion | quote }}
+          ports:
+            - containerPort: 8001
+          # Readiness waits for the model; liveness only checks the process.
+          readinessProbe:
+            httpGet: { path: /ready, port: 8001 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          {{- include "waldo.appContainerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+{{- end }}

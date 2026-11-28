@@ -1,0 +1,68 @@
+{{- with .Values.api }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: waldo-api
+  labels: {{- include "waldo.labels" (dict "name" "api") | nindent 4 }}
+spec:
+  selector: {{- include "waldo.selector" (dict "name" "api") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waldo-api
+  labels: {{- include "waldo.labels" (dict "name" "api") | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "waldo.selector" (dict "name" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "waldo.labels" (dict "name" "api") | nindent 8 }}
+    spec:
+      {{- include "waldo.appPodSecurity" . | nindent 6 }}
+      containers:
+        - name: api
+          image: {{ include "waldo.image" (dict "root" $ "name" "api") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            {{- include "waldo.commonEnv" $ | nindent 12 }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: postgres-password }
+            # $(VAR) is expanded by Kubernetes from the env above.
+            - name: DATABASE_URL
+              value: postgresql://waldo:$(POSTGRES_PASSWORD)@waldo-postgres:5432/waldo
+            - name: S3_ENDPOINT
+              value: http://waldo-storage:8333
+            - name: S3_BUCKET
+              value: {{ $.Values.storage.bucket }}
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-access-key }
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-secret-key }
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 8000 }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /health/live, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          {{- include "waldo.appContainerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+{{- end }}

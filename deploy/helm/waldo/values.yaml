@@ -4,6 +4,40 @@ image:
   tag: latest
   pullPolicy: IfNotPresent
 
+logLevel: INFO
+
+api:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+worker:
+  replicas: 1
+  queues: default
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+matcher:
+  replicas: 1
+  modelVersion: "0.1.0"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: "1"
+      memory: 512Mi
+
 frontend:
   replicas: 1
   nodePort: 30080

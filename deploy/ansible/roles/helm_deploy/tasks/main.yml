@@ -15,8 +15,8 @@
   register: helm_result
   changed_when: "'has been upgraded' in helm_result.stdout or 'has been installed' in helm_result.stdout"
 
-- name: Wait for frontend rollout
+- name: Wait for every Waldo deployment to roll out
   ansible.builtin.command: >
     kubectl --context {{ kube_context }} -n {{ helm_namespace }}
-    rollout status deployment/waldo-frontend --timeout={{ rollout_timeout }}
+    rollout status deployment -l app.kubernetes.io/part-of=waldo --timeout={{ rollout_timeout }}
   changed_when: false

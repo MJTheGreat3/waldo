@@ -1,0 +1,56 @@
+{{- with .Values.worker }}
+# Service only for metrics; nothing calls the worker directly.
+apiVersion: v1
+kind: Service
+metadata:
+  name: waldo-worker
+  labels: {{- include "waldo.labels" (dict "name" "worker") | nindent 4 }}
+spec:
+  selector: {{- include "waldo.selector" (dict "name" "worker") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waldo-worker
+  labels: {{- include "waldo.labels" (dict "name" "worker") | nindent 4 }}
+spec:
+  replicas: {{ .replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "waldo.selector" (dict "name" "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "waldo.labels" (dict "name" "worker") | nindent 8 }}
+    spec:
+      {{- include "waldo.appPodSecurity" . | nindent 6 }}
+      containers:
+        - name: worker
+          image: {{ include "waldo.image" (dict "root" $ "name" "worker") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          env:
+            {{- include "waldo.commonEnv" $ | nindent 12 }}
+            - name: WORKER_QUEUES
+              value: {{ .queues | quote }}
+          ports:
+            - containerPort: 8002
+          # Readiness follows Redis. Liveness only checks the process, so a Redis
+          # outage does not restart the worker in a loop.
+          readinessProbe:
+            httpGet: { path: /health, port: 8002 }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 8002 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          {{- include "waldo.appContainerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+{{- end }}
