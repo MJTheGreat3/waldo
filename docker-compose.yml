@@ -54,11 +54,18 @@ services:
       timeout: 3s
       retries: 20
 
-  # One-shot: creates the photo bucket, then exits. Safe to rerun.
+  # One-shot: creates the photo bucket if it is missing, then exits.
+  # weed shell exits 1 when the bucket already exists, so list first.
   storage-init:
     image: chrislusf/seaweedfs:4.55
     entrypoint: ["sh", "-c"]
-    command: ["echo 's3.bucket.create -name ${S3_BUCKET:-waldo-images}' | weed shell -master=storage:9333"]
+    command:
+      - |
+        if echo 's3.bucket.list' | weed shell -master=storage:9333 | grep -qw '${S3_BUCKET:-waldo-images}'; then
+          echo 'bucket ${S3_BUCKET:-waldo-images} exists'
+        else
+          echo 's3.bucket.create -name ${S3_BUCKET:-waldo-images}' | weed shell -master=storage:9333
+        fi
     depends_on:
       storage:
         condition: service_healthy
