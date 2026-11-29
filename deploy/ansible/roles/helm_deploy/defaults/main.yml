@@ -5,6 +5,11 @@ helm_chart_path: "{{ playbook_dir }}/../helm/waldo"
 # Kyverno policies applied before every deploy; provisioning installs Kyverno itself.
 kyverno_policies_path: "{{ playbook_dir }}/../kyverno"
 kube_context: kind-waldo
+# Kyverno reads the Docker Hub login for its signature checks from a Secret in its own
+# namespace. The pipeline passes the token as DOCKERHUB_PSW; without it an existing Secret is kept.
+kyverno_namespace: kyverno
+kyverno_registry_secret: dockerhub-credentials
+dockerhub_token: "{{ lookup('env', 'DOCKERHUB_PSW') }}"
 dockerhub_user: ""
 image_tag: latest
 # Optional values overlay from the chart, e.g. "small" for values-small.yaml.

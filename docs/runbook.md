@@ -116,8 +116,10 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 
 ```
 cd deploy/ansible
-ansible-playbook site.yml -e dockerhub_user=<user> -e image_tag=<tag>
+DOCKERHUB_PSW=<docker hub token> ansible-playbook site.yml -e dockerhub_user=<user> -e image_tag=<tag>
 ```
+
+Kyverno logs in to Docker Hub with the Secret `dockerhub-credentials` in its namespace, which the deploy writes from `DOCKERHUB_PSW`. Jenkins sets it. By hand, leave it out only if the Secret already exists, otherwise the deploy stops at that step.
 
 ## Rebuild from scratch
 
