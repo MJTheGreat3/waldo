@@ -1,7 +1,7 @@
 // Waldo pipeline.
 // Every branch and PR: secrets scan, Dockerfile lint, unit tests, image build.
 // main only: push to Docker Hub, deploy with Ansible and Helm, smoke test.
-// Later phases add: model gate, semgrep, trivy image, syft, cosign, kyverno, zap.
+// Later phases add: model gate, trivy image, syft, cosign, kyverno, zap.
 
 // Services with a Dockerfile under services/<name>.
 // python: the Dockerfile has a `test` stage (ruff + pytest).
@@ -30,6 +30,7 @@ pipeline {
     GITLEAKS_IMAGE = 'zricethezav/gitleaks:v8.30.1'
     HADOLINT_IMAGE = 'hadolint/hadolint:v2.15.1-debian'
     TRIVY_IMAGE = 'aquasec/trivy:0.76.2'
+    SEMGREP_IMAGE = 'semgrep/semgrep:1.185.0'
     // Vulnerability DB cache, shared across builds so each run skips the download.
     TRIVY_CACHE = "${env.HOME}/.cache/trivy"
   }
@@ -72,6 +73,22 @@ pipeline {
           done
           cat reports/hadolint.txt
           exit $failed
+        '''
+      }
+    }
+
+    stage('Semgrep') {
+      // Static analysis of the source with Semgrep registry rule packs.
+      // Paths to skip are in .semgrepignore.
+      // Report-only for now; becomes blocking once the findings are fixed.
+      steps {
+        sh '''
+          mkdir -p reports
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" semgrep scan \
+            --config p/python --config p/dockerfile --config p/secrets --config p/owasp-top-ten \
+            --metrics=off --quiet \
+            --json-output=reports/semgrep.json --text-output=reports/semgrep.txt
+          cat reports/semgrep.txt
         '''
       }
     }

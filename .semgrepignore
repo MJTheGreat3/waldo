@@ -1,0 +1,8 @@
+# Paths Semgrep skips. Listing a file here replaces Semgrep's defaults, so
+# the usual noise is repeated.
+.git/
+reports/
+node_modules/
+**/__pycache__/
+# Helm templates are Go templates, not YAML; Trivy scans the rendered chart.
+deploy/helm/waldo/templates/
