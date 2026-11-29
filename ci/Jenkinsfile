@@ -1,7 +1,7 @@
 // Waldo pipeline.
 // Every branch and PR: secrets scan, Dockerfile lint, unit tests, image build.
 // main only: push to Docker Hub, deploy with Ansible and Helm, smoke test.
-// Later phases add: model gate, syft, cosign, kyverno, zap.
+// Later phases add: model gate, cosign, kyverno, zap.
 
 // Services with a Dockerfile under services/<name>.
 // python: the Dockerfile has a `test` stage (ruff + pytest).
@@ -32,6 +32,7 @@ pipeline {
     HADOLINT_IMAGE = 'hadolint/hadolint:v2.15.1-debian'
     TRIVY_IMAGE = 'aquasec/trivy:0.76.2'
     SEMGREP_IMAGE = 'semgrep/semgrep:1.185.0'
+    SYFT_IMAGE = 'anchore/syft:v1.57.1'
     // Vulnerability DB cache, shared across builds so each run skips the download.
     TRIVY_CACHE = "${env.HOME}/.cache/trivy"
   }
@@ -173,6 +174,23 @@ pipeline {
             if (rc != 0) { failed << svc.name }
           }
           if (failed) { error("Fixable HIGH/CRITICAL CVEs in: ${failed.join(', ')}") }
+        }
+      }
+    }
+
+    stage('SBOM') {
+      // CycloneDX SBOM of each image: OS and language packages, without the
+      // per-file entries. Archived with the build; Cosign attests it on main.
+      steps {
+        script {
+          SERVICES.each { svc ->
+            sh """
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "\${SYFT_IMAGE}" \
+                "docker:\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}" \
+                --quiet --select-catalogers -file -o cyclonedx-json \
+                > reports/sbom-${svc.name}.cdx.json
+            """
+          }
         }
       }
     }
