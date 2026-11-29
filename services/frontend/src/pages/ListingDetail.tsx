@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
+
+import { listings, type Listing } from "../api";
+import { formError } from "../auth/errors";
+import { formatDate, formatRange } from "../listings/dates";
+import { categoryLabel, EDITABLE } from "../listings/labels";
+import LoadProblem from "../listings/LoadProblem";
+import { KindBadge, StatusBadge } from "../listings/StatusBadge";
+import { useListing } from "../listings/useListing";
+
+const OWNER_NOTES: Partial<Record<Listing["status"], string>> = {
+  draft: "Only you can see this draft. Publish it so others can find it.",
+  closed: "You withdrew this listing. Only you can see it now.",
+  hidden: "A moderator has hidden this listing while it is reviewed.",
+  removed: "A moderator removed this listing.",
+};
+
+function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: Listing) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  async function run(action: "publish" | "withdraw") {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await listings[action](listing.id));
+      setConfirming(false);
+    } catch (err) {
+      setError(formError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!EDITABLE.has(listing.status)) return null;
+  return (
+    <div className="actions">
+      {error && (
+        <p role="alert" className="alert">
+          {error}
+        </p>
+      )}
+      {listing.status === "draft" && (
+        <button type="button" disabled={busy} onClick={() => run("publish")}>
+          Publish
+        </button>
+      )}
+      <Link className="button secondary" to={`/listings/${listing.id}/edit`}>
+        Edit
+      </Link>
+      {confirming ? (
+        <span className="confirm">
+          Withdraw this listing? It can't be published again.{" "}
+          <button type="button" className="danger" disabled={busy} onClick={() => run("withdraw")}>
+            Yes, withdraw
+          </button>{" "}
+          <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>
+            Keep it
+          </button>
+        </span>
+      ) : (
+        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(true)}>
+          Withdraw
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function ListingDetail() {
+  const { id = "" } = useParams();
+  const location = useLocation();
+  const { state, setListing } = useListing(id);
+
+  if (state.status !== "ready") return <LoadProblem status={state.status} />;
+  const { listing } = state;
+  const created = (location.state as { created?: boolean } | null)?.created && listing.status === "draft";
+  const note = listing.is_owner ? OWNER_NOTES[listing.status] : undefined;
+
+  return (
+    <article className="card wide">
+      {created && (
+        <p role="status" className="notice">
+          Saved as a draft.
+        </p>
+      )}
+      <p className="badges">
+        <KindBadge kind={listing.kind} /> <StatusBadge status={listing.status} />
+      </p>
+      <h1>{listing.title}</h1>
+      {note && <p className="notice">{note}</p>}
+      {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} />}
+      <dl className="details">
+        <dt>Category</dt>
+        <dd>{categoryLabel(listing.category)}</dd>
+        <dt>Where</dt>
+        <dd>{listing.area}</dd>
+        <dt>When</dt>
+        <dd>{formatRange(listing.occurred_from, listing.occurred_to)}</dd>
+        {listing.published_at && (
+          <>
+            <dt>Published</dt>
+            <dd>{formatDate(listing.published_at)}</dd>
+          </>
+        )}
+      </dl>
+      <h2>Description</h2>
+      <p className="description">{listing.description}</p>
+    </article>
+  );
+}

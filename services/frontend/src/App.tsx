@@ -1,15 +1,26 @@
+import type { ReactElement } from "react";
 import { NavLink, Route, Routes } from "react-router";
 
+import { useAuth } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import Footer from "./components/Footer";
 import UserMenu from "./components/UserMenu";
 import Account from "./pages/Account";
+import EditListing from "./pages/EditListing";
 import Home from "./pages/Home";
+import ListingDetail from "./pages/ListingDetail";
 import Login from "./pages/Login";
+import MyListings from "./pages/MyListings";
+import NewListing from "./pages/NewListing";
 import NotFound from "./pages/NotFound";
 import Register from "./pages/Register";
 
+function signedIn(page: ReactElement) {
+  return <RequireAuth>{page}</RequireAuth>;
+}
+
 export default function App() {
+  const { status } = useAuth();
   return (
     <div className="layout">
       <header className="header">
@@ -17,7 +28,15 @@ export default function App() {
           Waldo
         </NavLink>
         <nav aria-label="Main">
-          <NavLink to="/">Home</NavLink>
+          <NavLink to="/" end>
+            Home
+          </NavLink>
+          {status === "signed-in" && (
+            <>
+              <NavLink to="/me/listings">My listings</NavLink>
+              <NavLink to="/listings/new">New listing</NavLink>
+            </>
+          )}
         </nav>
         <UserMenu />
       </header>
@@ -26,14 +45,11 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route
-            path="/account"
-            element={
-              <RequireAuth>
-                <Account />
-              </RequireAuth>
-            }
-          />
+          <Route path="/account" element={signedIn(<Account />)} />
+          <Route path="/me/listings" element={signedIn(<MyListings />)} />
+          <Route path="/listings/new" element={signedIn(<NewListing />)} />
+          <Route path="/listings/:id" element={<ListingDetail />} />
+          <Route path="/listings/:id/edit" element={signedIn(<EditListing />)} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
