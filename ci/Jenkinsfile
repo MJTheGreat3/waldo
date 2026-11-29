@@ -79,16 +79,16 @@ pipeline {
 
     stage('Semgrep') {
       // Static analysis of the source with Semgrep registry rule packs.
-      // Paths to skip are in .semgrepignore.
-      // Report-only for now; becomes blocking once the findings are fixed.
+      // Blocking: any finding fails the build. Paths to skip are in
+      // .semgrepignore; a reviewed false positive gets a `# nosemgrep: <rule>`
+      // comment on its line.
       steps {
         sh '''
           mkdir -p reports
           docker run --rm -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" semgrep scan \
             --config p/python --config p/dockerfile --config p/secrets --config p/owasp-top-ten \
-            --metrics=off --quiet \
+            --metrics=off --quiet --error \
             --json-output=reports/semgrep.json --text-output=reports/semgrep.txt
-          cat reports/semgrep.txt
         '''
       }
     }
