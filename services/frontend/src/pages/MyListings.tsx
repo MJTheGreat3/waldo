@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-import { listings, type Listing } from "../api";
+import { listings, photoSrc, type Listing } from "../api";
 import { formatDate } from "../listings/dates";
 import { KindBadge, StatusBadge } from "../listings/StatusBadge";
 
@@ -45,6 +45,11 @@ export default function MyListings() {
         <ul className="listing-list">
           {state.items.map((item) => (
             <li key={item.id}>
+              {item.photos.length ? (
+                <img className="thumb" src={photoSrc(item.photos[0].thumb_url)} alt="" loading="lazy" />
+              ) : (
+                <span className="thumb empty" aria-hidden="true" />
+              )}
               <Link to={`/listings/${item.id}`}>{item.title}</Link>
               <span className="badges">
                 <KindBadge kind={item.kind} /> <StatusBadge status={item.status} />

@@ -98,7 +98,7 @@ Two sub-phases, each shipped as small vertical slices.
 - ADR-003, ADR-004, ADR-006.
 - SRS: FR-001 to FR-011, FR-030, NFR-001, 002, 007, 011, 012, 017, 018, 019. AC-01, 02, 03.
 
-Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); listings with the lifecycle and the create, edit and my-listings pages; photo upload with validation, re-encoding, SeaweedFS storage and visibility-checked serving (ADR-003). Next: the photo UI, then browse and search.
+Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); listings with the lifecycle and the create, edit and my-listings pages; photo upload with validation, re-encoding, SeaweedFS storage and visibility-checked serving (ADR-003), and the photo picker, gallery and photo management in the UI. Next: browse and search.
 
 **P2b: claims and moderation**
 

@@ -56,7 +56,16 @@ async function toError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, message, {}, retryAfter);
 }
 
-export async function request<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+type RequestOptions = {
+  method?: string;
+  /** Sent as JSON. */
+  body?: unknown;
+  /** Sent as multipart/form-data; the browser sets the Content-Type and boundary. */
+  form?: FormData;
+  signal?: AbortSignal;
+};
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -65,7 +74,7 @@ export async function request<T>(path: string, options: { method?: string; body?
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
     credentials: "same-origin",
     signal: options.signal,
   });
@@ -112,8 +121,16 @@ export type ListingInput = {
   occurred_to: string;
 };
 
+/** A stored photo. `url` and `thumb_url` are api paths; see photoSrc. */
+export type Photo = { id: string; width: number; height: number; url: string; thumb_url: string };
+
+/** An api photo path as an <img> src. Same origin, so the session cookie lets owners see drafts. */
+export const photoSrc = (path: string) => `${API_BASE}${path}`;
+
 export type Listing = ListingInput & {
   id: string;
+  /** Oldest first. */
+  photos: Photo[];
   owner_id: string;
   status: ListingStatus;
   created_at: string;
@@ -130,4 +147,16 @@ export const listings = {
     request<Listing>(`/listings/${encodeURIComponent(id)}`, { method: "PATCH", body }),
   publish: (id: string) => request<Listing>(`/listings/${encodeURIComponent(id)}/publish`, { method: "POST" }),
   withdraw: (id: string) => request<Listing>(`/listings/${encodeURIComponent(id)}/withdraw`, { method: "POST" }),
+};
+
+export const photos = {
+  upload: (listingId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<Photo>(`/listings/${encodeURIComponent(listingId)}/photos`, { method: "POST", form });
+  },
+  remove: (listingId: string, photoId: string) =>
+    request<void>(`/listings/${encodeURIComponent(listingId)}/photos/${encodeURIComponent(photoId)}`, {
+      method: "DELETE",
+    }),
 };

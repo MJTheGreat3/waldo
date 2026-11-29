@@ -6,8 +6,12 @@ import { formError } from "../auth/errors";
 import { formatDate, formatRange } from "../listings/dates";
 import { categoryLabel, EDITABLE } from "../listings/labels";
 import LoadProblem from "../listings/LoadProblem";
+import PhotoGallery from "../listings/PhotoGallery";
+import PhotoManager from "../listings/PhotoManager";
+import { RejectedList } from "../listings/PhotoPicker";
 import { KindBadge, StatusBadge } from "../listings/StatusBadge";
 import { useListing } from "../listings/useListing";
+import type { CreatedState } from "./NewListing";
 
 const OWNER_NOTES: Partial<Record<Listing["status"], string>> = {
   draft: "Only you can see this draft. Publish it so others can find it.",
@@ -35,6 +39,7 @@ function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: L
   }
 
   if (!EDITABLE.has(listing.status)) return null;
+  const hasPhoto = listing.photos.length > 0;
   return (
     <div className="actions">
       {error && (
@@ -43,9 +48,21 @@ function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: L
         </p>
       )}
       {listing.status === "draft" && (
-        <button type="button" disabled={busy} onClick={() => run("publish")}>
-          Publish
-        </button>
+        <>
+          <button
+            type="button"
+            disabled={busy || !hasPhoto}
+            aria-describedby={hasPhoto ? undefined : "publish-needs-photo"}
+            onClick={() => run("publish")}
+          >
+            Publish
+          </button>
+          {!hasPhoto && (
+            <small id="publish-needs-photo" className="hint">
+              Add a photo below to publish.
+            </small>
+          )}
+        </>
       )}
       <Link className="button secondary" to={`/listings/${listing.id}/edit`}>
         Edit
@@ -76,7 +93,8 @@ export default function ListingDetail() {
 
   if (state.status !== "ready") return <LoadProblem status={state.status} />;
   const { listing } = state;
-  const created = (location.state as { created?: boolean } | null)?.created && listing.status === "draft";
+  const createdState = location.state as CreatedState | null;
+  const created = createdState?.created && listing.status === "draft";
   const note = listing.is_owner ? OWNER_NOTES[listing.status] : undefined;
 
   return (
@@ -86,12 +104,14 @@ export default function ListingDetail() {
           Saved as a draft.
         </p>
       )}
+      {created && <RejectedList items={createdState?.failedUploads ?? []} />}
       <p className="badges">
         <KindBadge kind={listing.kind} /> <StatusBadge status={listing.status} />
       </p>
       <h1>{listing.title}</h1>
       {note && <p className="notice">{note}</p>}
       {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} />}
+      <PhotoGallery photos={listing.photos} title={listing.title} />
       <dl className="details">
         <dt>Category</dt>
         <dd>{categoryLabel(listing.category)}</dd>
@@ -108,6 +128,7 @@ export default function ListingDetail() {
       </dl>
       <h2>Description</h2>
       <p className="description">{listing.description}</p>
+      {listing.is_owner && EDITABLE.has(listing.status) && <PhotoManager listing={listing} onChange={setListing} />}
     </article>
   );
 }
