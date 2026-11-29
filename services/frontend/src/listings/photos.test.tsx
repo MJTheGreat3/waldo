@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Listing, Photo } from "../api";
-import { ALICE, ANONYMOUS, READY, SIGNED_IN, headersOf, mockApi, renderApp } from "../test-utils";
+import { ANONYMOUS, READY, SIGNED_IN, headersOf, mockApi, renderApp } from "../test-utils";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,7 +17,6 @@ const photo = (n: number): Photo => ({
 
 const DRAFT: Listing = {
   id: "l-1",
-  owner_id: ALICE.id,
   kind: "lost",
   title: "Blue umbrella",
   description: "Folding umbrella with a wooden handle.",

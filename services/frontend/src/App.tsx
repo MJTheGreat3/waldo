@@ -6,6 +6,7 @@ import RequireAuth from "./auth/RequireAuth";
 import Footer from "./components/Footer";
 import UserMenu from "./components/UserMenu";
 import Account from "./pages/Account";
+import Browse from "./pages/Browse";
 import EditListing from "./pages/EditListing";
 import Home from "./pages/Home";
 import ListingDetail from "./pages/ListingDetail";
@@ -31,6 +32,9 @@ export default function App() {
           <NavLink to="/" end>
             Home
           </NavLink>
+          <NavLink to="/listings" end>
+            Browse
+          </NavLink>
           {status === "signed-in" && (
             <>
               <NavLink to="/me/listings">My listings</NavLink>
@@ -47,6 +51,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={signedIn(<Account />)} />
           <Route path="/me/listings" element={signedIn(<MyListings />)} />
+          <Route path="/listings" element={<Browse />} />
           <Route path="/listings/new" element={signedIn(<NewListing />)} />
           <Route path="/listings/:id" element={<ListingDetail />} />
           <Route path="/listings/:id/edit" element={signedIn(<EditListing />)} />

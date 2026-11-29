@@ -1,6 +1,16 @@
-import { Link } from "react-router";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 
 export default function Home() {
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const words = q.trim();
+    navigate(words ? `/listings?${new URLSearchParams({ q: words })}` : "/listings");
+  }
+
   return (
     <section className="hero">
       <div>
@@ -13,6 +23,18 @@ export default function Home() {
           <Link className="button secondary" to="/listings/new?kind=found">
             I found something
           </Link>
+        </p>
+        <form role="search" aria-label="Listings" className="home-search" onSubmit={search}>
+          <label htmlFor="home-q" className="visually-hidden">
+            Search listings
+          </label>
+          <input id="home-q" type="search" placeholder="Search listings, e.g. blue umbrella" value={q} onChange={(e) => setQ(e.target.value)} maxLength={100} />
+          <button type="submit" className="secondary">
+            Search
+          </button>
+        </form>
+        <p>
+          <Link to="/listings">Browse everything that's been reported</Link>
         </p>
       </div>
     </section>

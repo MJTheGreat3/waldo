@@ -29,3 +29,11 @@ export function formatRange(fromIso: string, toIso: string): string {
 export function formatDate(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(iso));
 }
+
+/** "12 Nov 2026", or "12–14 Nov 2026" when the range spans days. */
+export function formatDayRange(fromIso: string, toIso: string): string {
+  const fmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+  const from = new Date(fromIso);
+  const to = new Date(toIso);
+  return fmt.format(from) === fmt.format(to) ? fmt.format(from) : fmt.formatRange(from, to);
+}
