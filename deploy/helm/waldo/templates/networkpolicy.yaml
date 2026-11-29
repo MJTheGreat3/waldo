@@ -128,7 +128,7 @@ spec:
       ports:
         - { protocol: TCP, port: 6379 }
 ---
-# The bucket job talks to the master over HTTP and gRPC (port + 10000).
+# The bucket job talks to the master (9333) and the filer (8888) over gRPC, which is port + 10000.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -146,6 +146,7 @@ spec:
       ports:
         - { protocol: TCP, port: 9333 }
         - { protocol: TCP, port: 19333 }
+        - { protocol: TCP, port: 18888 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -161,5 +162,6 @@ spec:
       ports:
         - { protocol: TCP, port: 9333 }
         - { protocol: TCP, port: 19333 }
+        - { protocol: TCP, port: 18888 }
     {{- include "waldo.dnsEgress" . | nindent 4 }}
 {{- end }}
