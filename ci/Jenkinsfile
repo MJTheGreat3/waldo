@@ -33,26 +33,42 @@ pipeline {
 
   stages {
     stage('Secrets scan') {
-      // Report-only for now; becomes blocking in a later PR.
+      // Blocking: any secret in the git history fails the build.
+      // A false positive goes in .gitleaksignore with its fingerprint.
       steps {
         sh '''
           mkdir -p reports
+          rc=0
           docker run --rm -v "$PWD:/repo" "$GITLEAKS_IMAGE" git /repo \
-            --redact --no-banner --exit-code 0 \
-            --report-format json --report-path /repo/reports/gitleaks.json
+            --redact --no-banner --no-color \
+            --report-format json --report-path /repo/reports/gitleaks.json \
+            > reports/gitleaks.log 2>&1 || rc=$?
+          cat reports/gitleaks.log
+          # gitleaks exits 0 when git fails (e.g. the workspace is not mounted),
+          # so an empty scan must fail too.
+          if grep -q " 0 commits scanned" reports/gitleaks.log; then
+            echo "gitleaks scanned no commits"; exit 1
+          fi
+          exit $rc
         '''
       }
     }
 
     stage('Lint Dockerfiles') {
-      // Report-only for now; becomes blocking in a later PR.
+      // Blocking on warnings and errors. Every Dockerfile is linted before
+      // failing, so the report lists all findings at once.
       steps {
         sh '''
           mkdir -p reports
+          : > reports/hadolint.txt
+          failed=0
           for f in services/*/Dockerfile; do
-            echo "== $f"
-            docker run --rm -i "$HADOLINT_IMAGE" hadolint --no-fail - < "$f" | tee -a reports/hadolint.txt
+            echo "== $f" >> reports/hadolint.txt
+            docker run --rm -i "$HADOLINT_IMAGE" hadolint --failure-threshold warning - \
+              < "$f" >> reports/hadolint.txt || failed=1
           done
+          cat reports/hadolint.txt
+          exit $failed
         '''
       }
     }
