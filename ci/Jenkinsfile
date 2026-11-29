@@ -133,6 +133,30 @@ pipeline {
       }
     }
 
+    stage('Integration tests') {
+      // The api's integration tests against a throwaway Postgres and Redis on
+      // a private network. Everything is named per build, so builds running at
+      // the same time don't clash, and removed on exit. The build reuses the
+      // cached test stage from above.
+      steps {
+        sh '''
+          id=$(echo "it-$BUILD_TAG" | tr -c 'a-zA-Z0-9-' '-' | tr 'A-Z' 'a-z')
+          cleanup() { docker rm -f "$id-pg" "$id-redis" >/dev/null 2>&1 || true; docker network rm "$id" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker network create "$id"
+          docker run -d --name "$id-pg" --network "$id" -e POSTGRES_USER=waldo -e POSTGRES_PASSWORD=waldo -e POSTGRES_DB=waldo pgvector/pgvector:0.8.7-pg17
+          docker run -d --name "$id-redis" --network "$id" redis:8.12-alpine
+          for i in $(seq 1 30); do docker exec "$id-pg" pg_isready -U waldo -d waldo && break; sleep 1; done
+          docker build --target test --build-context common=services/common -t "waldo-api:$id" services/api
+          docker run --rm --network "$id" \
+            -e DATABASE_URL="postgresql://waldo:waldo@$id-pg:5432/waldo" \
+            -e REDIS_URL="redis://$id-redis:6379/0" \
+            "waldo-api:$id" pytest -q -m integration
+          docker rmi "waldo-api:$id" >/dev/null || true
+        '''
+      }
+    }
+
     stage('Build') {
       steps {
         script {
