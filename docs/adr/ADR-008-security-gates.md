@@ -56,4 +56,4 @@ The Trivy config scan reports three findings we leave as they are, all below the
 - Images signed before the key existed are rejected too, so the cluster must be redeployed from a `main` build that signed.
 - The Cosign private key is a single point of trust. Losing it means regenerating the pair and committing a new public key.
 - ZAP runs unauthenticated and passive only, so it does not cover pages behind login.
-- NetworkPolicies (default deny in `waldo`, with allow rules for each service) are not in place yet. They depend on kind's network plugin enforcing them, which is still to be checked on the server. This ADR will be updated with the result.
+- NetworkPolicies: the chart has a default deny for the namespace plus one policy per service, switched by `networkPolicy.enabled`. kind's own network plugin (kindnet) enforces them, checked on the server with a deny-all test namespace, so there is no Calico. Egress deny also blocks DNS, so each policy allows CoreDNS in `kube-system`. A new connection between services fails until its policy is added. Prometheus and Elasticsearch in later phases need their own allow rules.
