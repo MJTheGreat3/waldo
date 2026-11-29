@@ -1,11 +1,11 @@
 # Every container in the waldo namespace must set a CPU and a memory limit.
-# Audit: recorded in the policy report only.
+# Deny: a pod that breaks the rule is rejected.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-resource-limits
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
