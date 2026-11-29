@@ -5,6 +5,7 @@
 
 // Services with a Dockerfile under services/<name>.
 // python: the Dockerfile has a `test` stage (ruff + pytest).
+// Every image gets services/common (the shared Python package) as the `common` build context.
 def SERVICES = [
   [name: 'frontend', python: false],
   [name: 'api',      python: true],
@@ -65,7 +66,7 @@ pipeline {
         '''
         script {
           SERVICES.findAll { it.python }.each { svc ->
-            sh "docker build --target test -t waldo-${svc.name}:test services/${svc.name}"
+            sh "docker build --target test --build-context common=services/common -t waldo-${svc.name}:test services/${svc.name}"
           }
         }
       }
@@ -78,6 +79,7 @@ pipeline {
             sh """
               docker build \
                 --build-arg APP_VERSION="\${IMAGE_TAG}" \
+                --build-context common=services/common \
                 -t "\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}" \
                 services/${svc.name}
             """

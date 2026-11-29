@@ -5,13 +5,18 @@ ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
 FROM ${PYTHON_IMAGE} AS deps
 WORKDIR /build
 COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+# Shared package, passed in with --build-context common=services/common.
+# hadolint ignore=DL3022
+COPY --from=common . /tmp/common
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt /tmp/common
 
 # Lint and unit tests; CI builds this target and fails on errors
 FROM ${PYTHON_IMAGE} AS test
 WORKDIR /src
 COPY requirements.txt requirements-dev.txt ./
-RUN pip install --no-cache-dir -r requirements-dev.txt
+# hadolint ignore=DL3022
+COPY --from=common . /tmp/common
+RUN pip install --no-cache-dir -r requirements-dev.txt /tmp/common
 COPY pyproject.toml ./
 COPY app/ app/
 COPY tests/ tests/

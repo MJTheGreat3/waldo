@@ -5,9 +5,9 @@ import os
 
 from redis import Redis
 from rq import Queue, SimpleWorker
+from waldo_common.logs import setup_logging
 
 from app.health import start_in_background
-from app.logs import setup_logging
 from app.metrics import register_queue_depth
 
 SERVICE = "worker"
