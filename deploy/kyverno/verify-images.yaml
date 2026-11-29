@@ -24,8 +24,10 @@ spec:
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: waldo
+  # Pods reference the image without the registry prefix, so list both forms.
   matchImageReferences:
     - glob: "docker.io/dheerajmurthy/waldo-*"
+    - glob: "dheerajmurthy/waldo-*"
   attestors:
     - name: cosign
       cosign:
@@ -46,3 +48,8 @@ spec:
     - expression: >-
         images.containers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
       message: image is not signed with the Waldo Cosign key
+    # The migrate init container runs the api image, so init containers count too.
+    - expression: >-
+        !has(images.initContainers)
+        || images.initContainers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
+      message: init container image is not signed with the Waldo Cosign key
