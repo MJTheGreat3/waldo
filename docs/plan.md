@@ -33,13 +33,13 @@ Where this plan and the SRS disagree, this plan wins. The differences are:
 - **Dev laptops**: code and open PRs only. Images are arm64.
 - The server is set up with `deploy/ansible/provision.yml`; secrets live in `~/.waldo-secrets.yml` outside git. Steps are in [runbook.md](runbook.md).
 
-## Stack (proposed, to confirm with Dheeraj)
+## Stack (confirmed, ADR-001)
 
 - Frontend: React with Vite, served by nginx
 - API: FastAPI, modular monolith
 - Worker: RQ on Redis
 - Matcher: FastAPI service with a small pretrained ONNX embedding model
-- Data: Postgres with pgvector, MinIO for images
+- Data: Postgres with pgvector, SeaweedFS (S3-compatible) for images. MinIO no longer publishes images, so it was replaced.
 - Auth: cookie sessions with CSRF protection
 
 ## Pipeline
@@ -77,11 +77,15 @@ Still to do: branch protection on `main` (one approval plus the `continuous-inte
 
 Every service gets a multi-stage Dockerfile, `.dockerignore`, non-root user, pinned base image, health and metrics endpoints and a Helm subchart.
 
-- Services: api (`/health/live`, `/health/ready`, `/metrics`), worker, matcher (`/health`, `/ready`, `/model-info`, `/metrics`), Postgres with pgvector, Redis, MinIO.
+- Services: api (`/health/live`, `/health/ready`, `/metrics`), worker, matcher (`/health`, `/ready`, `/model-info`, `/metrics`), Postgres with pgvector, Redis, SeaweedFS.
 - Also: compose file for local dev, DB migration tool, structured JSON logs with request ids, Hadolint in CI, unit-test scaffolding, Makefile, reduced-resource profile doc, ADR-001.
 - Ansible roles: `colima`, `kind` (`jenkins`, `ngrok` and `helm_deploy` exist from P0).
 - SRS: FR-027, FR-028 (endpoints), NFR-013, NFR-015, NFR-016, NFR-020, AC-10
 - Exit: `docker compose up` works locally and the pipeline deploys all services to kind with probes green.
+
+Done: all seven workloads deployed by the pipeline with probes green, compose stack, Alembic migrations with pgvector, the shared `services/common` package, JSON logs with request ids, Makefile, ADR-001 and the reduced-resource profile ([resources.md](resources.md)). The P4 gates started early: Gitleaks, Hadolint, Semgrep, Trivy (repo and images) all block, and Syft SBOMs are archived.
+
+Still to do: the `colima` and `kind` Ansible roles.
 
 ### P2: Core product
 
@@ -90,7 +94,7 @@ Two sub-phases, each shipped as small vertical slices.
 **P2a: accounts, listings, search**
 
 - Roles (visitor, user, moderator, admin), cookie sessions, CSRF, rate limits.
-- Listings with the lifecycle, upload validation and re-encoding, MinIO storage, browse, search, filters, pagination.
+- Listings with the lifecycle, upload validation and re-encoding, SeaweedFS storage, browse, search, filters, pagination.
 - Guided create form with photo preview, profile, account deletion, accessibility basics.
 - ADR-003, ADR-004, ADR-006.
 - SRS: FR-001 to FR-011, FR-030, NFR-001, 002, 007, 011, 012, 017, 018, 019. AC-01, 02, 03.
@@ -198,4 +202,4 @@ One gate per PR, report-only first and then blocking: Gitleaks, Semgrep, Trivy f
 
 ## Open decisions
 
-Confirm with Dheeraj: React, FastAPI, cookie sessions, MinIO, Redis with RQ, pgvector, and the embedding model.
+Confirmed (ADR-001): React, FastAPI, cookie sessions, SeaweedFS, Redis with RQ, pgvector. Still open: the embedding model (ADR-002, P3).

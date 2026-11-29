@@ -5,5 +5,7 @@ helm_chart_path: "{{ playbook_dir }}/../helm/waldo"
 kube_context: kind-waldo
 dockerhub_user: ""
 image_tag: latest
+# Optional values overlay from the chart, e.g. "small" for values-small.yaml.
+helm_profile: ""
 # First install pulls the data store images and provisions volumes.
 rollout_timeout: 300s

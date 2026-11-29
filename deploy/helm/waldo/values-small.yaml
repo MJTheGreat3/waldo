@@ -1,0 +1,40 @@
+# Reduced-resource profile (NFR-016): lower requests and limits for a
+# machine with less memory. Layer it over values.yaml:
+#   ansible-playbook site.yml ... -e helm_profile=small
+#   helm upgrade --install waldo deploy/helm/waldo -f deploy/helm/waldo/values-small.yaml ...
+# Limits sit at two to four times the usage measured in docs/resources.md.
+
+api:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 160Mi }
+
+worker:
+  resources:
+    requests: { cpu: 10m, memory: 48Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+matcher:
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+
+frontend:
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+
+postgres:
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
+redis:
+  resources:
+    requests: { cpu: 25m, memory: 16Mi }
+    limits: { cpu: 250m, memory: 64Mi }
+
+storage:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 256Mi }
