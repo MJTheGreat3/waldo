@@ -1,14 +1,17 @@
-"""Waldo API. P1 skeleton: health, readiness, metrics, request logging."""
+"""Waldo API: health, readiness, metrics, request logging and the domain routers."""
 
 import logging
 import os
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from waldo_common.http import instrument
 from waldo_common.logs import setup_logging
 
+from app.accounts.routes import router as accounts_router
 from app.deps import dependency_checks
 
 SERVICE = "api"
@@ -21,9 +24,20 @@ log = logging.getLogger("waldo.api")
 ReadyCheck = Callable[[], Awaitable[bool]]
 ready_checks: dict[str, ReadyCheck] = dependency_checks()
 
-app = FastAPI(title="Waldo API", version=VERSION)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # One Redis connection pool for sessions and rate limits.
+    app.state.redis = Redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"))
+    yield
+    await app.state.redis.aclose()
+
+
+app = FastAPI(title="Waldo API", version=VERSION, lifespan=lifespan)
 
 instrument(app, quiet=("/health", "/metrics"))
+app.include_router(accounts_router)
 
 
 @app.get("/health/live")

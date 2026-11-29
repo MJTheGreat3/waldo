@@ -1,0 +1,37 @@
+"""In-memory stand-ins so the accounts tests need no Postgres or Redis."""
+
+import uuid
+from datetime import UTC, datetime
+
+from app.accounts.repository import EmailTaken
+from app.models import User
+
+
+class InMemoryUsers:
+    def __init__(self):
+        self.users: dict[uuid.UUID, User] = {}
+
+    async def get_by_email(self, email: str) -> User | None:
+        return next((u for u in self.users.values() if u.email == email.lower()), None)
+
+    async def get_by_id(self, user_id: uuid.UUID) -> User | None:
+        return self.users.get(user_id)
+
+    async def create(self, email: str, display_name: str, password_hash: str) -> User:
+        if await self.get_by_email(email):
+            raise EmailTaken(email)
+        user = User(
+            id=uuid.uuid4(),
+            email=email.lower(),
+            display_name=display_name,
+            password_hash=password_hash,
+            role="user",
+            created_at=datetime.now(UTC),
+        )
+        self.users[user.id] = user
+        return user
+
+    async def record_login(self, user: User, new_hash: str | None = None) -> None:
+        user.last_login_at = datetime.now(UTC)
+        if new_hash:
+            user.password_hash = new_hash

@@ -67,6 +67,8 @@ spec:
             - name: S3_SECRET_KEY
               valueFrom:
                 secretKeyRef: { name: waldo-secrets, key: s3-secret-key }
+            - name: COOKIE_SECURE
+              value: {{ .cookieSecure | quote }}
           ports:
             - containerPort: 8000
           readinessProbe:
