@@ -4,6 +4,12 @@
     that: dockerhub_user | length > 0
     fail_msg: "Pass -e dockerhub_user=<your Docker Hub username>"
 
+- name: Apply the Kyverno policies
+  ansible.builtin.command: >
+    kubectl --context {{ kube_context }} apply -f {{ kyverno_policies_path }}
+  register: kyverno_apply
+  changed_when: "'created' in kyverno_apply.stdout or 'configured' in kyverno_apply.stdout"
+
 - name: Helm upgrade --install
   ansible.builtin.command: >
     helm upgrade --install {{ helm_release }} {{ helm_chart_path }}

@@ -1,0 +1,10 @@
+---
+# Kyverno admission controller. Chart 3.10.0 ships Kyverno v1.20.0.
+# v1.20 no longer runs the legacy kyverno.io ClusterPolicy type, so the
+# policies in deploy/kyverno use policies.kyverno.io (CEL).
+kyverno_chart_repo: https://kyverno.github.io/kyverno/
+kyverno_chart_version: "3.10.0"
+kyverno_release: kyverno
+kyverno_namespace: kyverno
+kyverno_kube_context: kind-waldo
+kyverno_timeout: 5m
