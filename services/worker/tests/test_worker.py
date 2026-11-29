@@ -35,23 +35,23 @@ def run_burst(queue):
 
 
 def test_ping_job_runs_and_is_counted(queue):
-    before = sample("worker_jobs_total", {"job": "ping", "status": "succeeded"})
+    before = sample("worker_jobs_total", {"task": "ping", "status": "succeeded"})
     job = queue.enqueue("app.jobs.ping", {"n": 1})
     run_burst(queue)
     job.refresh()
     assert job.get_status() == "finished"
     assert job.return_value() == {"pong": True, "echo": {"n": 1}}
-    assert sample("worker_jobs_total", {"job": "ping", "status": "succeeded"}) == before + 1
-    assert sample("worker_job_duration_seconds_count", {"job": "ping"}) >= 1
+    assert sample("worker_jobs_total", {"task": "ping", "status": "succeeded"}) == before + 1
+    assert sample("worker_job_duration_seconds_count", {"task": "ping"}) >= 1
 
 
 def test_failed_job_is_counted_and_kept(queue):
-    before = sample("worker_jobs_total", {"job": "fail", "status": "failed"})
+    before = sample("worker_jobs_total", {"task": "fail", "status": "failed"})
     job = queue.enqueue("app.jobs.fail", "test")
     run_burst(queue)
     job.refresh()
     assert job.get_status() == "failed"
-    assert sample("worker_jobs_total", {"job": "fail", "status": "failed"}) == before + 1
+    assert sample("worker_jobs_total", {"task": "fail", "status": "failed"}) == before + 1
     assert queue.failed_job_registry.count == 1
 
 
