@@ -124,10 +124,14 @@ Exit: the full lost, found, claim, resolve and moderation story works on the clu
 
 One gate per PR, report-only first and then blocking: Gitleaks, Semgrep, Trivy fs, Trivy config, Hadolint, Trivy image, Syft, Cosign, Kyverno, ZAP.
 
-- Hardening: read-only root filesystem, dropped capabilities, resource limits, NetworkPolicies (Calico, or document the limitation).
+- Hardening: read-only root filesystem, dropped capabilities, resource limits, NetworkPolicies. kind's own network plugin (kindnet) enforces them, so there is no Calico.
 - ADR-008. Scan reports archived in Jenkins.
 - SRS: section 9.2, section 10.1
 - Exit: an unsigned image and an image with a known CRITICAL CVE are both rejected.
+
+Done: every gate is in and blocking except Syft and ZAP, which only report. Images are signed with Cosign and the SBOM is attached. Kyverno rejects unsigned images in the `waldo` namespace and pods without limits or a non-root user. The chart has a default-deny NetworkPolicy plus one per service, and ADR-008 records the choices.
+
+Still to do, on the server Mac: watch the first `main` build with the Sign, Trivy config and ZAP stages, check that `kubectl get policyreport -n waldo` is clean, and show an unsigned image being rejected. The Cosign key and password go in `~/.waldo-secrets.yml`.
 
 ### P5: Observability
 
