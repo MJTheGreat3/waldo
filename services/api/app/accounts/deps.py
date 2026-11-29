@@ -70,3 +70,13 @@ async def current_user(
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
     return user
+
+
+async def optional_session(
+    request: Request,
+    sessions: Annotated[SessionStore, Depends(get_sessions)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> Session | None:
+    """The session if there is one, for pages that anyone may read."""
+    token = request.cookies.get(settings.session_cookie)
+    return await sessions.get(token) if token else None

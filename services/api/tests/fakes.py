@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.accounts.repository import EmailTaken
-from app.models import User
+from app.models import Listing, ListingEvent, User
 
 
 class InMemoryUsers:
@@ -35,3 +35,59 @@ class InMemoryUsers:
         user.last_login_at = datetime.now(UTC)
         if new_hash:
             user.password_hash = new_hash
+
+
+class InMemoryListings:
+    def __init__(self):
+        self.listings: dict[uuid.UUID, Listing] = {}
+        self.events: list[ListingEvent] = []
+
+    def _event(self, listing, actor_id, from_status, to_status):
+        self.events.append(
+            ListingEvent(
+                id=len(self.events) + 1,
+                listing_id=listing.id,
+                actor_id=actor_id,
+                from_status=from_status,
+                to_status=to_status,
+                created_at=datetime.now(UTC),
+            )
+        )
+
+    async def create(self, owner_id, fields):
+        now = datetime.now(UTC)
+        listing = Listing(
+            id=uuid.uuid4(),
+            owner_id=owner_id,
+            status="draft",
+            created_at=now,
+            updated_at=now,
+            published_at=None,
+            **fields,
+        )
+        self.listings[listing.id] = listing
+        self._event(listing, owner_id, None, "draft")
+        return listing
+
+    async def get(self, listing_id):
+        return self.listings.get(listing_id)
+
+    async def update(self, listing, fields):
+        for name, value in fields.items():
+            setattr(listing, name, value)
+        listing.updated_at = datetime.now(UTC)
+        return listing
+
+    async def set_status(self, listing, status, actor_id):
+        self._event(listing, actor_id, listing.status, status)
+        if status == "active" and listing.published_at is None:
+            listing.published_at = datetime.now(UTC)
+        listing.status = status
+        return listing
+
+    async def list_by_owner(self, owner_id):
+        mine = [x for x in self.listings.values() if x.owner_id == owner_id]
+        return sorted(mine, key=lambda x: x.created_at, reverse=True)
+
+    async def history(self, listing_id):
+        return [e for e in self.events if e.listing_id == listing_id]

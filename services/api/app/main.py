@@ -13,6 +13,7 @@ from waldo_common.logs import setup_logging
 
 from app.accounts.routes import router as accounts_router
 from app.deps import dependency_checks
+from app.listings.routes import router as listings_router
 
 SERVICE = "api"
 VERSION = os.getenv("APP_VERSION", "dev")
@@ -38,6 +39,7 @@ app = FastAPI(title="Waldo API", version=VERSION, lifespan=lifespan)
 
 instrument(app, quiet=("/health", "/metrics"))
 app.include_router(accounts_router)
+app.include_router(listings_router)
 
 
 @app.get("/health/live")
