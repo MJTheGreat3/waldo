@@ -901,7 +901,7 @@ Both members should contribute to both application and DevOps work. Rotate respo
 | Choice of model / vector storage | Decision: start with pretrained image embeddings and cosine similarity; add vector DB only if dataset scale warrants it. |
 | Notifications | Decision: in-app notifications required; email may be simulated or optional. |
 | Exact location handling | Decision: do not store exact coordinates in MVP; use predefined area/building or coarse geolocation. |
-| Deployment strategy | Decided: Jenkins + Ansible over Tailscale SSH to the server MacBook (ADR-005). Needs laptop-demo rehearsal; RAM pressure on one host. |
+| Deployment strategy | Decided: Jenkins on the server MacBook deploys locally with Ansible; the GitHub webhook arrives through ngrok (ADR-005). Needs laptop-demo rehearsal; RAM pressure on one host. |
 
 ## 16.1 Open Decisions to Confirm Before Implementation
 
@@ -997,7 +997,7 @@ Both members should contribute to both application and DevOps work. Rotate respo
 
 # Appendix D. Suggested Architecture Decision Records
 
-- ADR-001: Modular monolith backend vs multiple domain microservices.
+- ADR-001: Modular monolith backend vs multiple domain microservices (docs/adr/ADR-001-service-split-and-stack.md).
 
 - ADR-002: Pretrained image embedding model and model license.
 
@@ -1005,7 +1005,7 @@ Both members should contribute to both application and DevOps work. Rotate respo
 
 - ADR-004: Async job queue choice.
 
-- ADR-005: Jenkins + Ansible deployment to a server MacBook over Tailscale (docs/ADRs/0001-jenkins-ansible-tailscale-deploy.md).
+- ADR-005: Jenkins on the server MacBook, deploying locally (docs/adr/ADR-005-jenkins-on-server.md).
 
 - ADR-006: Authentication and session/token design.
 

@@ -11,6 +11,7 @@
     --namespace {{ helm_namespace }} --create-namespace
     --set image.registry={{ dockerhub_user }}
     --set image.tag={{ image_tag }}
+    {{ '-f ' ~ helm_chart_path ~ '/values-' ~ helm_profile ~ '.yaml' if helm_profile else '' }}
     --wait --timeout {{ rollout_timeout }} --atomic
   register: helm_result
   changed_when: "'has been upgraded' in helm_result.stdout or 'has been installed' in helm_result.stdout"
