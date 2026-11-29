@@ -7,3 +7,4 @@
   roles:
     - helm_deploy
     - monitoring
+    - logging

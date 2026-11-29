@@ -137,7 +137,10 @@ pipeline {
           //     bucket job run as the fixed uid/gid their upstream images ship with.
           //     Changing them would break ownership of the existing volumes. Grafana
           //     runs as its image's uid 472.
-          //   KSV-0125 (MEDIUM): images come from Docker Hub and registry.k8s.io, which
+          //   KSV-0012 (MEDIUM), KSV-0105 (LOW), KSV-0023 (MEDIUM): Filebeat runs as root
+          //     and mounts the node's /var/log/containers and /var/log/pods read-only. That is
+          //     how it reads the container logs, and nothing else in the cluster does it.
+          //   KSV-0125 (MEDIUM): images come from Docker Hub, registry.k8s.io and docker.elastic.co, which
           //     Trivy's default list of trusted registries does not include. Our own images are
           //     signature-checked by Kyverno.
           steps {
@@ -149,6 +152,8 @@ pipeline {
                 --set image.registry=waldo --set image.tag=ci > reports/rendered/waldo-small.yaml
               helm template monitoring deploy/helm/monitoring --namespace monitoring \
                 > reports/rendered/monitoring.yaml
+              helm template logging deploy/helm/logging --namespace logging \
+                > reports/rendered/logging.yaml
               trivy() {
                 docker run --rm -v "$PWD:/src:ro" -v "$TRIVY_CACHE:/root/.cache/trivy" \
                   "$TRIVY_IMAGE" config --quiet "$@"
