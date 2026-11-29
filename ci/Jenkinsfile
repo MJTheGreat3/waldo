@@ -1,7 +1,7 @@
 // Waldo pipeline.
 // Every branch and PR: secrets scan, Dockerfile lint, unit tests, image build.
-// main only: push to Docker Hub, deploy with Ansible and Helm, smoke test.
-// Later phases add: model gate, cosign, kyverno, zap.
+// main only: push to Docker Hub, sign with Cosign, deploy with Ansible and Helm, smoke test.
+// Later phases add: model gate, kyverno, zap.
 
 // Services with a Dockerfile under services/<name>.
 // Every Dockerfile has a `test` stage: ruff + pytest for Python, tsc + vitest for the frontend.
@@ -33,6 +33,7 @@ pipeline {
     TRIVY_IMAGE = 'aquasec/trivy:0.76.2'
     SEMGREP_IMAGE = 'semgrep/semgrep:1.185.0'
     SYFT_IMAGE = 'anchore/syft:v1.57.1'
+    COSIGN_IMAGE = 'ghcr.io/sigstore/cosign/cosign:v3.1.4'
     // Vulnerability DB cache, shared across builds so each run skips the download.
     TRIVY_CACHE = "${env.HOME}/.cache/trivy"
   }
@@ -231,6 +232,55 @@ pipeline {
         }
       }
       post { always { sh 'docker logout || true' } }
+    }
+
+    stage('Sign') {
+      // Signs each pushed image by digest with the Cosign key from Jenkins and
+      // attaches its SBOM as a CycloneDX attestation. Nothing goes to the public
+      // transparency log. Both are verified with the committed public key
+      // (deploy/cosign/cosign.pub) before the stage passes.
+      // Cosign runs in a container, which can't read the macOS keychain where
+      // Jenkins's own Docker login lives, so Docker Hub login goes in a
+      // temporary config.json that is deleted afterwards.
+      when { branch 'main' }
+      environment {
+        COSIGN_PASSWORD = credentials('cosign-password')
+      }
+      steps {
+        withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_FILE')]) {
+          script {
+            withEnv(["SERVICE_NAMES=${SERVICES.collect { it.name }.join(' ')}"]) {
+              sh '''
+                set +x
+                mkdir -p .cosign-docker
+                (umask 077; printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' \
+                  "$(printf '%s:%s' "$DOCKERHUB_USR" "$DOCKERHUB_PSW" | base64 | tr -d '\n')" \
+                  > .cosign-docker/config.json)
+                cosign() {
+                  docker run --rm -e COSIGN_PASSWORD \
+                    -v "$PWD/.cosign-docker/config.json:/root/.docker/config.json:ro" \
+                    -v "$COSIGN_KEY_FILE:/cosign.key:ro" \
+                    -v "$PWD/deploy/cosign/cosign.pub:/cosign.pub:ro" \
+                    -v "$PWD/reports:/reports:ro" \
+                    "$COSIGN_IMAGE" "$@"
+                }
+                flags="--use-signing-config=false --tlog-upload=false --yes"
+                for svc in $SERVICE_NAMES; do
+                  ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$DOCKERHUB_USR/waldo-$svc:$IMAGE_TAG")
+                  echo "== $ref"
+                  cosign sign --key /cosign.key $flags "$ref"
+                  cosign attest --key /cosign.key $flags --type cyclonedx \
+                    --predicate "/reports/sbom-$svc.cdx.json" "$ref"
+                  cosign verify --key /cosign.pub --insecure-ignore-tlog=true "$ref" > /dev/null
+                  cosign verify-attestation --key /cosign.pub --type cyclonedx \
+                    --insecure-ignore-tlog=true "$ref" > /dev/null
+                done
+              '''
+            }
+          }
+        }
+      }
+      post { always { sh 'rm -rf .cosign-docker' } }
     }
 
     stage('Deploy') {

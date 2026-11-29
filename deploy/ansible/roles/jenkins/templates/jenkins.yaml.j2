@@ -31,6 +31,17 @@ credentials:
               description: GitHub token for branch scanning and commit status
               username: "${GITHUB_USER:-unset}"
               password: "${GITHUB_TOKEN:-unset}"
+          - file:
+              scope: GLOBAL
+              id: cosign-key
+              description: Cosign private key for signing images
+              fileName: cosign.key
+              secretBytes: "${base64:${COSIGN_KEY:-unset}}"
+          - string:
+              scope: GLOBAL
+              id: cosign-password
+              description: Password of the Cosign private key
+              secret: "${COSIGN_PASSWORD:-unset}"
           - string:
               scope: GLOBAL
               id: github-webhook-secret

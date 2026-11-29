@@ -26,6 +26,7 @@ github_repo: waldo
 
 # Secrets come from a vars file kept outside git:
 #   ansible-playbook provision.yml -e @~/.waldo-secrets.yml
-# Keys: DOCKERHUB_USER, DOCKERHUB_TOKEN, GITHUB_USER, GITHUB_TOKEN.
+# Keys: DOCKERHUB_USER, DOCKERHUB_TOKEN, GITHUB_USER, GITHUB_TOKEN,
+# COSIGN_KEY (the private key file's contents), COSIGN_PASSWORD.
 # Missing keys leave the file on the server untouched.
 jenkins_secrets: {}
