@@ -106,6 +106,10 @@ services:
       MATCHER_URL: http://matcher:8001
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
+    # The frontend's nginx sends /api to waldo-api, the Kubernetes Service name.
+    networks:
+      default:
+        aliases: [waldo-api]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -149,8 +153,10 @@ services:
         APP_VERSION: local
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
+    # nginx resolves waldo-api when it starts, so the api container must exist.
     depends_on:
-      - api
+      api:
+        condition: service_started
 
 volumes:
   postgres-data:

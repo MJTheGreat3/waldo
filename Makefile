@@ -51,8 +51,8 @@ migrate: ## Apply database migrations to the running stack
 ## Checks (the same ones CI runs)
 
 .PHONY: test
-test: ## Lint and unit-test the Python services (ruff + pytest)
-	@for s in $(PYTHON_SERVICES); do \
+test: ## Type-check and unit-test every service (ruff + pytest, tsc + vitest)
+	@for s in $(SERVICES); do \
 	  echo "== $$s"; \
 	  docker build --target test --build-context common=services/common -t waldo-$$s:test services/$$s || exit 1; \
 	done
@@ -71,7 +71,7 @@ secrets: ## Scan the git history for secrets with gitleaks
 .PHONY: semgrep
 semgrep: ## Static analysis with semgrep
 	docker run --rm -v "$(CURDIR):/src" -w /src $(SEMGREP_IMAGE) semgrep scan \
-	  --config p/python --config p/dockerfile --config p/secrets --config p/owasp-top-ten \
+	  --config p/python --config p/typescript --config p/react --config p/dockerfile --config p/secrets --config p/owasp-top-ten \
 	  --metrics=off --quiet --error
 
 .PHONY: trivy

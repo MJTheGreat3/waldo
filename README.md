@@ -33,6 +33,10 @@ This starts the frontend, api (`:8000`), worker, matcher (`:8001`), Postgres wit
 
 `make down` stops everything and keeps the data; `make clean` also wipes it. `make check` runs the same checks as CI before the build (gitleaks, hadolint, semgrep, trivy, unit tests), and `make help` lists every target.
 
+### Frontend development
+
+The frontend is React with Vite and TypeScript in `services/frontend`. With Node 24 installed and the stack running (`make up`), `npm ci && npm run dev` in that folder serves it with hot reload on `:5173`, sending `/api` to the api on `:8000`. In the image, nginx serves the build and forwards `/api/` to the api with the prefix removed.
+
 ### Database migrations
 
 Schema changes are Alembic migrations in `services/api/migrations/versions/`. They run automatically: the `migrate` service in compose, and an init container before each api pod in the cluster. To add one, copy the latest file, give it the next number (`0002_add_items.py`), and set `revision` to that number and `down_revision` to the previous one. CI fails if two branches leave two heads.
