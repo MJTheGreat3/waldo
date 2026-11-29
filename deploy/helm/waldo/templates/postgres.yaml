@@ -15,6 +15,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: waldo-postgres
+  namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "postgres") | nindent 4 }}
 spec:
   serviceName: waldo-postgres

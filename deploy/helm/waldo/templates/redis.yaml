@@ -15,6 +15,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: waldo-redis
+  namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "redis") | nindent 4 }}
 spec:
   serviceName: waldo-redis
