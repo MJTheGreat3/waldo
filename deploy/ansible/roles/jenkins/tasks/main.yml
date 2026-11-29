@@ -57,6 +57,14 @@
   when: plugin_list.changed
   notify: Restart jenkins
 
+# The Cosign key is a file credential. It is only defined when its secret file
+# exists, because JCasC fails to load the whole configuration if a file it reads
+# is missing.
+- name: Check for the Cosign key
+  ansible.builtin.stat:
+    path: "{{ jenkins_secrets_dir }}/COSIGN_KEY"
+  register: jenkins_cosign_key
+
 - name: Write configuration as code
   ansible.builtin.template:
     src: jenkins.yaml.j2

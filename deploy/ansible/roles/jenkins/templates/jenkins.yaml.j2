@@ -31,12 +31,16 @@ credentials:
               description: GitHub token for branch scanning and commit status
               username: "${GITHUB_USER:-unset}"
               password: "${GITHUB_TOKEN:-unset}"
+{% if jenkins_cosign_key.stat.exists %}
+          # readFileBase64 keeps the PEM byte for byte. ${base64:${COSIGN_KEY}}
+          # does not: JCasC ends up base64-decoding the raw PEM instead.
           - file:
               scope: GLOBAL
               id: cosign-key
               description: Cosign private key for signing images
               fileName: cosign.key
-              secretBytes: "${base64:${COSIGN_KEY:-unset}}"
+              secretBytes: "${readFileBase64:{{ jenkins_secrets_dir }}/COSIGN_KEY}"
+{% endif %}
           - string:
               scope: GLOBAL
               id: cosign-password
