@@ -13,6 +13,7 @@ Waldo has one browser client served from the same origin as the api (nginx forwa
 - **Sessions** are server-side, in Redis. The browser holds a random 256-bit token in a cookie named `waldo_session`: `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` unless `COOKIE_SECURE=false` (only the plain-HTTP compose and kind setups set that). Redis stores the token's SHA-256, never the token, with a seven-day expiry that is extended on use. Every login and registration issues a new token and deletes the old one.
 - **CSRF**: each session has its own random CSRF token, returned by `POST /auth/login`, `POST /auth/register` and `GET /auth/me`. Every state-changing request with a session must send it in `X-CSRF-Token`; it is compared in constant time. Register and login take only JSON, which a cross-site HTML form cannot send, and `SameSite=Lax` keeps the cookie off cross-site POSTs.
 - **Rate limits** use Redis counters in fixed windows: 5 logins per email and 20 per client in 15 minutes, 10 registrations per client per hour. Over the limit returns 429 with `Retry-After`. The client is the last address in `X-Forwarded-For`, the one our nginx appends.
+- **Signing out everywhere**: Redis also keeps a set per user listing the keys of their sessions. Changing the password ends every other session and issues a fresh token for the browser that made the change. Deleting the account ends all of them. Both actions ask for the current password again, rate-limited per account like login, so a stolen session cannot change the password or delete the account without it.
 - **Roles** are stored on the user (`user`, `moderator`, `admin`); a visitor is anyone without a session. New accounts are `user`.
 
 ## Alternatives considered
@@ -25,7 +26,7 @@ Waldo has one browser client served from the same origin as the api (nginx forwa
 
 ## Consequences
 
-- Logging out, and later deleting an account, removes the session at once.
+- Logging out removes that session at once; a password change or account deletion removes every session of the user at once.
 - Losing Redis signs everyone out; data is not lost.
 - The per-email limit lets someone lock an account out of logging in for 15 minutes by guessing wrong on purpose. Acceptable for this project; a CAPTCHA or per-account backoff would be the next step.
 - Registration says when an email is already taken (409), which reveals that the account exists. Keeping registration usable is worth that here; login does not reveal it.

@@ -13,6 +13,8 @@ from app.photos.storage import StorageError
 class InMemoryUsers:
     def __init__(self):
         self.users: dict[uuid.UUID, User] = {}
+        # Called with the user id after a delete, to mimic ON DELETE CASCADE.
+        self.on_delete: list = []
 
     async def get_by_email(self, email: str) -> User | None:
         return next((u for u in self.users.values() if u.email == email.lower()), None)
@@ -38,6 +40,19 @@ class InMemoryUsers:
         user.last_login_at = datetime.now(UTC)
         if new_hash:
             user.password_hash = new_hash
+
+    async def update(self, user, *, display_name=None, password_hash=None):
+        if display_name is not None:
+            user.display_name = display_name
+        if password_hash is not None:
+            user.password_hash = password_hash
+        return user
+
+    async def delete(self, user):
+        """Removes the user only. Tests that need the cascade give `on_delete`."""
+        self.users.pop(user.id, None)
+        for hook in self.on_delete:
+            hook(user.id)
 
 
 class InMemoryListings:
@@ -122,8 +137,10 @@ class InMemoryListings:
 
 
 class InMemoryPhotos:
-    def __init__(self):
+    def __init__(self, listings: "InMemoryListings | None" = None):
         self.photos: dict[uuid.UUID, ListingPhoto] = {}
+        # Which listing belongs to whom, for ids_owned_by.
+        self.listings = listings
 
     async def add(self, photo_id, listing_id, width, height, size_bytes, limit):
         if await self.count(listing_id) >= limit:
@@ -150,6 +167,10 @@ class InMemoryPhotos:
 
     async def delete(self, photo):
         self.photos.pop(photo.id, None)
+
+    async def ids_owned_by(self, owner_id):
+        owned = {x.id for x in self.listings.listings.values() if x.owner_id == owner_id}
+        return [p.id for p in self.photos.values() if p.listing_id in owned]
 
 
 class InMemoryStore:
