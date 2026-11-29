@@ -1,57 +1,41 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import App from "./App";
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  );
-}
-
-function mockReadiness(status: number, body: unknown) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status })),
-  );
-}
+import { ANONYMOUS, READY, mockApi, renderApp } from "./test-utils";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App shell", () => {
   it("renders the home page and the version", async () => {
-    mockReadiness(200, { status: "ok", checks: {} });
-    renderAt("/");
+    mockApi({ ...READY, ...ANONYMOUS });
+    renderApp("/");
     expect(screen.getByRole("heading", { name: "Waldo" })).toBeInTheDocument();
     expect(screen.getByTestId("version")).toHaveTextContent(/\S/);
-    expect(await screen.findByText("ok")).toBeInTheDocument();
+    expect(await screen.findByTestId("api-status")).toHaveTextContent("ok");
   });
 
   it("asks the api through /api", async () => {
-    mockReadiness(200, { status: "ok", checks: {} });
-    renderAt("/");
+    const fetch = mockApi({ ...READY, ...ANONYMOUS });
+    renderApp("/");
     await screen.findByText("ok");
     expect(fetch).toHaveBeenCalledWith("/api/health/ready", expect.anything());
   });
 
   it("shows the api as unavailable when readiness fails", async () => {
-    mockReadiness(503, { status: "unavailable", checks: { postgres: false } });
-    renderAt("/");
+    mockApi({ ...ANONYMOUS, "GET /health/ready": { status: 503, body: { status: "unavailable", checks: {} } } });
+    renderApp("/");
     expect(await screen.findByText("unavailable")).toBeInTheDocument();
   });
 
   it("shows the api as unavailable when the request errors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network")));
-    renderAt("/");
+    renderApp("/");
     expect(await screen.findByText("unavailable")).toBeInTheDocument();
   });
 
   it("shows a not-found page for unknown paths", () => {
-    mockReadiness(200, { status: "ok", checks: {} });
-    renderAt("/no/such/page");
+    mockApi({ ...READY, ...ANONYMOUS });
+    renderApp("/no/such/page");
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 });
