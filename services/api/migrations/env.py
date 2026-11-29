@@ -29,7 +29,9 @@ def run_online() -> None:
         with context.begin_transaction():
             # Two api pods starting together both run migrations; the second
             # waits here, then finds nothing left to do. Released on commit.
-            connection.execute(text(f"SELECT pg_advisory_xact_lock({MIGRATION_LOCK_ID})"))
+            connection.execute(
+                text("SELECT pg_advisory_xact_lock(:id)"), {"id": MIGRATION_LOCK_ID}
+            )
             context.run_migrations()
 
 
