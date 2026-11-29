@@ -10,8 +10,11 @@ afterEach(() => vi.unstubAllGlobals());
 const FROM = "2026-11-20T09:00";
 const TO = "2026-11-20T11:30";
 
+const PHOTO = { id: "p-1", width: 800, height: 600, url: "/photos/p-1", thumb_url: "/photos/p-1/thumb" };
+
 const DRAFT: Listing = {
   id: "l-1",
+  photos: [PHOTO],
   owner_id: ALICE.id,
   kind: "lost",
   title: "Blue umbrella",

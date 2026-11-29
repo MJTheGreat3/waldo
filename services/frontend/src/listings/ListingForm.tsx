@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
 import type { Category, Kind, Listing, ListingInput } from "../api";
 import { fieldErrors, formError } from "../auth/errors";
@@ -47,9 +47,11 @@ type Props = {
   busyLabel: string;
   /** Receives every field when creating, and only the changed ones when editing. */
   onSubmit: (values: Partial<ListingInput>) => Promise<void>;
+  /** Extra controls shown above the submit button (the photo picker). */
+  children?: ReactNode;
 };
 
-export default function ListingForm({ listing, defaultKind = "lost", submitLabel, busyLabel, onSubmit }: Props) {
+export default function ListingForm({ listing, defaultKind = "lost", submitLabel, busyLabel, onSubmit, children }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -186,6 +188,7 @@ export default function ListingForm({ listing, defaultKind = "lost", submitLabel
             error={fields.occurred_to}
           />
         </div>
+        {children}
         <button type="submit" disabled={busy}>
           {busy ? busyLabel : submitLabel}
         </button>
