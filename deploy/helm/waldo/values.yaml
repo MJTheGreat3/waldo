@@ -8,6 +8,8 @@ logLevel: INFO
 
 api:
   replicas: 1
+  # The kind cluster serves plain HTTP on localhost:8080. Set true behind TLS.
+  cookieSecure: false
   resources:
     requests:
       cpu: 50m

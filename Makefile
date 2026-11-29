@@ -57,6 +57,10 @@ test: ## Type-check and unit-test every service (ruff + pytest, tsc + vitest)
 	  docker build --target test --build-context common=services/common -t waldo-$$s:test services/$$s || exit 1; \
 	done
 
+.PHONY: test-integration
+test-integration: ## Run the api's integration tests against the compose Postgres and Redis
+	docker compose --profile test run --rm --build api-test
+
 .PHONY: lint
 lint: ## Lint the Dockerfiles with hadolint
 	@for f in services/*/Dockerfile; do \

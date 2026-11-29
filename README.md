@@ -41,6 +41,10 @@ The frontend is React with Vite and TypeScript in `services/frontend`. With Node
 
 Schema changes are Alembic migrations in `services/api/migrations/versions/`. They run automatically: the `migrate` service in compose, and an init container before each api pod in the cluster. To add one, copy the latest file, give it the next number (`0002_add_items.py`), and set `revision` to that number and `down_revision` to the previous one. CI fails if two branches leave two heads.
 
+### API tests
+
+`make test` runs every service's unit tests inside its image, with no database. The api's integration tests need Postgres and Redis: `make test-integration` starts them with compose, migrates a separate `waldo_test` database, and runs the tests marked `integration`.
+
 ## Contributing
 
 - No direct pushes to `main`. Open a pull request, get one review, wait for a green Jenkins check.

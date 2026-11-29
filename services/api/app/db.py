@@ -1,6 +1,10 @@
-"""Database URL handling shared by the API and the migrations."""
+"""Database access shared by the API and the migrations."""
 
 import os
+from collections.abc import AsyncIterator
+from functools import lru_cache
+
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 
 
 def sqlalchemy_url(url: str | None = None) -> str:
@@ -9,3 +13,14 @@ def sqlalchemy_url(url: str | None = None) -> str:
     if url.startswith("postgresql://"):
         return "postgresql+psycopg://" + url.removeprefix("postgresql://")
     return url
+
+
+@lru_cache
+def get_engine() -> AsyncEngine:
+    return create_async_engine(sqlalchemy_url(), pool_size=5, pool_pre_ping=True)
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
+    """One session per request; callers commit what they change."""
+    async with AsyncSession(get_engine(), expire_on_commit=False) as session:
+        yield session

@@ -1,6 +1,9 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Integration tests need Postgres and Redis: `make test-integration`.
+addopts = "-m 'not integration'"
+markers = ["integration: needs a real Postgres and Redis"]
 
 [tool.ruff]
 line-length = 100
