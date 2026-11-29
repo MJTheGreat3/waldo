@@ -268,8 +268,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (job, status) (rate(worker_jobs_total{job=\"waldo\"}[5m]))",
-          "legendFormat": "{{job}} {{status}}",
+          "expr": "sum by (task, status) (rate(worker_jobs_total{job=\"waldo\"}[5m]))",
+          "legendFormat": "{{task}} {{status}}",
           "refId": "A"
         }
       ],

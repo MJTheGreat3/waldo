@@ -9,8 +9,10 @@ from prometheus_client.core import GaugeMetricFamily
 
 log = logging.getLogger("waldo.worker.jobs")
 
-JOBS = Counter("worker_jobs_total", "Jobs finished", ["job", "status"])
-JOB_SECONDS = Histogram("worker_job_duration_seconds", "Job run time", ["job"])
+# The job function's name goes in `task`: Prometheus sets its own `job` label on
+# every target, and a scraped `job` label would be renamed to `exported_job`.
+JOBS = Counter("worker_jobs_total", "Jobs finished", ["task", "status"])
+JOB_SECONDS = Histogram("worker_job_duration_seconds", "Job run time", ["task"])
 
 
 def instrumented(func):
