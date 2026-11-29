@@ -75,6 +75,8 @@ services:
     image: waldo-api:local
     build:
       context: ./services/api
+      additional_contexts:
+        common: ./services/common
       args:
         APP_VERSION: local
     command: ["alembic", "upgrade", "head"]
@@ -89,6 +91,8 @@ services:
     image: waldo-api:local
     build:
       context: ./services/api
+      additional_contexts:
+        common: ./services/common
       args:
         APP_VERSION: local
     environment:
@@ -113,6 +117,8 @@ services:
   worker:
     build:
       context: ./services/worker
+      additional_contexts:
+        common: ./services/common
       args:
         APP_VERSION: local
     environment:
@@ -126,6 +132,8 @@ services:
   matcher:
     build:
       context: ./services/matcher
+      additional_contexts:
+        common: ./services/common
       args:
         APP_VERSION: local
     environment:

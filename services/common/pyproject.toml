@@ -1,0 +1,28 @@
+# Code shared by the Python services. Each service image installs it from the
+# `common` build context (docker build --build-context common=services/common).
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "waldo-common"
+version = "0.1.0"
+requires-python = ">=3.12"
+# No pinned dependencies: waldo_common.http uses the fastapi and
+# prometheus-client the service already pins.
+
+[tool.setuptools]
+packages = ["waldo_common"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["waldo_common"]

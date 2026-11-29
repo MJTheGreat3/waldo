@@ -6,23 +6,15 @@
 import asyncio
 import logging
 import os
-import time
-import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from prometheus_client import (
-    CONTENT_TYPE_LATEST,
-    Counter,
-    Gauge,
-    Histogram,
-    Info,
-    generate_latest,
-)
+from prometheus_client import Counter, Gauge, Histogram, Info
+from waldo_common.http import instrument
+from waldo_common.logs import setup_logging
 
 from app import model
-from app.logs import request_id, setup_logging
 
 SERVICE = "matcher"
 VERSION = os.getenv("APP_VERSION", "dev")
@@ -30,8 +22,6 @@ VERSION = os.getenv("APP_VERSION", "dev")
 setup_logging(SERVICE, os.getenv("LOG_LEVEL", "INFO"))
 log = logging.getLogger("waldo.matcher")
 
-REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "route", "status"])
-LATENCY = Histogram("http_request_duration_seconds", "HTTP request latency", ["method", "route"])
 MODEL_READY = Gauge("matcher_model_ready", "1 when the model is loaded and serving")
 MODEL_INFO = Info("matcher_model", "Model identity and image version")
 # Defined now so dashboards and alerts can be built before P3 fills them in.
@@ -66,34 +56,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Waldo matcher", version=VERSION, lifespan=lifespan)
 
-
-@app.middleware("http")
-async def observe(request: Request, call_next):
-    rid = request.headers.get("x-request-id") or uuid.uuid4().hex
-    token = request_id.set(rid)
-    start = time.perf_counter()
-    status = 500
-    try:
-        response = await call_next(request)
-        status = response.status_code
-        response.headers["x-request-id"] = rid
-        return response
-    finally:
-        elapsed = time.perf_counter() - start
-        route = getattr(request.scope.get("route"), "path", "unmatched")
-        REQUESTS.labels(request.method, route, str(status)).inc()
-        LATENCY.labels(request.method, route).observe(elapsed)
-        if route not in ("/health", "/ready", "/metrics"):
-            log.info(
-                "request",
-                extra={
-                    "method": request.method,
-                    "path": request.url.path,
-                    "status": status,
-                    "duration_ms": round(elapsed * 1000, 1),
-                },
-            )
-        request_id.reset(token)
+instrument(app, quiet=("/health", "/ready", "/metrics"))
 
 
 @app.get("/health")
@@ -116,8 +79,3 @@ async def model_info() -> JSONResponse:
     if model.state.status != "ready":
         return JSONResponse({"status": model.state.status}, status_code=503)
     return JSONResponse({**model.state.info, "image_version": VERSION})
-
-
-@app.get("/metrics")
-async def metrics() -> Response:
-    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
