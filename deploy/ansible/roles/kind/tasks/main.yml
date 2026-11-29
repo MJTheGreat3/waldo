@@ -1,0 +1,41 @@
+---
+- name: Install kind, kubectl and Helm
+  community.general.homebrew:
+    name: [kind, kubernetes-cli, helm]
+    state: present
+
+- name: List the clusters
+  ansible.builtin.command: "{{ kind_bin }} get clusters"
+  environment:
+    DOCKER_CONTEXT: "{{ kind_docker_context }}"
+  register: kind_clusters
+  changed_when: false
+
+# An existing cluster is never recreated: that would delete every volume.
+- name: Create the cluster
+  ansible.builtin.command: >
+    {{ kind_bin }} create cluster --name {{ kind_cluster_name }}
+    --config {{ kind_config }} --image {{ kind_node_image }} --wait 120s
+  environment:
+    DOCKER_CONTEXT: "{{ kind_docker_context }}"
+  when: kind_cluster_name not in kind_clusters.stdout_lines
+  changed_when: true
+
+- name: Check the kubeconfig context
+  ansible.builtin.command: "kubectl config get-contexts -o name"
+  register: kind_contexts
+  changed_when: false
+
+# Restores the context if ~/.kube/config was reset while the cluster kept running.
+- name: Write the kubeconfig context
+  ansible.builtin.command: "{{ kind_bin }} export kubeconfig --name {{ kind_cluster_name }}"
+  environment:
+    DOCKER_CONTEXT: "{{ kind_docker_context }}"
+  when: ('kind-' ~ kind_cluster_name) not in kind_contexts.stdout_lines
+  changed_when: true
+
+- name: Wait for the node to be ready
+  ansible.builtin.command: >
+    kubectl --context kind-{{ kind_cluster_name }}
+    wait --for=condition=Ready nodes --all --timeout=120s
+  changed_when: false

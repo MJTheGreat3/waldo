@@ -15,28 +15,24 @@ Keep it on power and logged in (Jenkins and ngrok run as launchd user agents).
 
 ### 2. Tools
 
-```
-brew install colima docker docker-buildx kind helm ansible kubernetes-cli jenkins-lts
-brew install --cask ngrok
-```
-
-Tell the Docker CLI where buildx lives, in `~/.docker/config.json`:
+Only Homebrew and Ansible are needed by hand; `provision.yml` installs the rest.
 
 ```
-"cliPluginsExtraDirs": ["/opt/homebrew/lib/docker/cli-plugins"]
+brew install ansible
+ansible-galaxy collection install community.general
 ```
 
 ### 3. Container runtime and cluster
 
+The `colima` and `kind` roles in `provision.yml` (step 5) set these up. For reference, they do the equivalent of:
+
 ```
 colima start --cpu 6 --memory 10 --disk 60 --arch aarch64 --vm-type vz --mount-type virtiofs
 docker context use colima
-kind create cluster --config deploy/kind/kind-config.yaml
-kubectl config use-context kind-waldo
-kubectl get nodes
+kind create cluster --config deploy/kind/kind-config.yaml --image <pinned kindest/node>
 ```
 
-The frontend NodePort 30080 is published on the Mac at port 8080.
+The frontend NodePort 30080 is published on the Mac at port 8080. For a smaller machine, change `colima_cpu` and `colima_memory` (see [resources.md](resources.md)).
 
 ### 4. Secrets file
 
@@ -63,8 +59,10 @@ cd deploy/ansible
 ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
-This runs two roles:
+This runs four roles, in order:
 
+- `colima`: installs Colima, Docker and buildx, starts the VM at the size above, makes `colima` the Docker context, and adds a login agent (`com.waldo.colima`) so the VM starts again after a reboot. A running VM is never restarted; if its size differs from the role, the playbook prints a warning and resizing is a manual `colima stop` and rerun.
+- `kind`: installs kind, kubectl and Helm, and creates the `waldo` cluster on the pinned node image if it does not exist. An existing cluster is never recreated, since that would delete its volumes.
 - `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt`, and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
 - `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
 
@@ -114,7 +112,7 @@ ansible-playbook site.yml -e dockerhub_user=<user> -e image_tag=<tag>
 
 ```
 kind delete cluster --name waldo
-kind create cluster --config deploy/kind/kind-config.yaml
+cd deploy/ansible && ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
-Then rerun the Jenkins job on `main`. To rebuild Jenkins too, remove `~/.jenkins` and rerun `provision.yml`.
+The playbook recreates the cluster. Then rerun the Jenkins job on `main`. To rebuild Jenkins too, remove `~/.jenkins` and rerun `provision.yml`.

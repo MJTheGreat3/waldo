@@ -1,0 +1,12 @@
+---
+# Reload so launchd reads the new plist. The agent runs `colima start` on load,
+# which does nothing when the VM is already running.
+- name: Reload colima agent
+  ansible.builtin.shell: |
+    launchctl bootout gui/$(id -u)/{{ colima_label }} 2>/dev/null || true
+    for i in $(seq 1 20); do
+      launchctl print gui/$(id -u)/{{ colima_label }} >/dev/null 2>&1 || break
+      sleep 0.5
+    done
+    launchctl bootstrap gui/$(id -u) {{ colima_plist }}
+  changed_when: true

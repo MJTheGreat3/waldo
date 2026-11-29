@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Managed by Ansible (colima role). Starts the VM at login; a running VM is left alone. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ colima_label }}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ colima_bin }}</string>
+    <string>start</string>
+    <string>--profile</string>
+    <string>{{ colima_profile }}</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key>
+    <string>{{ colima_user_home }}</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>{{ colima_user_home }}/Library/Logs/{{ colima_label }}.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{ colima_user_home }}/Library/Logs/{{ colima_label }}.log</string>
+</dict>
+</plist>

@@ -1,0 +1,97 @@
+---
+- name: Install Colima and the Docker CLI
+  community.general.homebrew:
+    name: [colima, docker, docker-buildx]
+    state: present
+
+- name: Create the Docker CLI config directory
+  ansible.builtin.file:
+    path: "{{ colima_docker_config | dirname }}"
+    state: directory
+    mode: "0700"
+
+- name: Read the Docker CLI config
+  ansible.builtin.slurp:
+    src: "{{ colima_docker_config }}"
+  register: colima_docker_config_raw
+  failed_when: false
+
+# Merge rather than overwrite, so logins and other settings in the file survive.
+# Only written when the entry is missing: the Docker CLI reformats this file itself.
+- name: Tell the Docker CLI where buildx lives
+  vars:
+    current: "{{ (colima_docker_config_raw.content | default('e30=') | b64decode | from_json) }}"
+    dirs: "{{ (current.cliPluginsExtraDirs | default([]) + [colima_cli_plugins_dir]) | unique }}"
+  ansible.builtin.copy:
+    dest: "{{ colima_docker_config }}"
+    content: "{{ current | combine({'cliPluginsExtraDirs': dirs}) | to_nice_json }}\n"
+    mode: "0600"
+  when: colima_cli_plugins_dir not in current.cliPluginsExtraDirs | default([])
+
+- name: Check the VM
+  ansible.builtin.command: "{{ colima_bin }} list --json"
+  register: colima_list
+  changed_when: false
+
+- name: Find this profile in the list
+  ansible.builtin.set_fact:
+    colima_vm: "{{ colima_list.stdout_lines | map('from_json') | selectattr('name', 'equalto', colima_profile) | first | default({}) }}"
+
+# A running VM is left alone: resizing it means a restart, which stops every
+# container and the cluster. That is a manual step, see the warning below.
+- name: Start the VM
+  ansible.builtin.command: >
+    {{ colima_bin }} start --profile {{ colima_profile }}
+    --cpu {{ colima_cpu }} --memory {{ colima_memory }} --disk {{ colima_disk }}
+    --arch {{ colima_arch }} --vm-type {{ colima_vm_type }} --mount-type {{ colima_mount_type }}
+  when: colima_vm.status | default('') != 'Running'
+  changed_when: true
+
+- name: Warn when the running VM has a different size
+  ansible.builtin.debug:
+    msg: >-
+      Colima '{{ colima_profile }}' runs with {{ colima_vm.cpus }} CPUs and
+      {{ (colima_vm.memory | int / 1073741824) | round(1) }} GiB, but the role asks for
+      {{ colima_cpu }} CPUs and {{ colima_memory }} GiB. Run `colima stop` and rerun
+      the playbook to resize (this stops the cluster and Jenkins builds).
+  when:
+    - colima_vm.status | default('') == 'Running'
+    - (colima_vm.cpus | int != colima_cpu | int) or
+      (colima_vm.memory | int != colima_memory | int * 1073741824)
+
+- name: Check the Docker context
+  ansible.builtin.command: docker context show
+  register: colima_current_context
+  changed_when: false
+  when: colima_set_docker_context | bool
+
+- name: Use the Colima Docker context
+  ansible.builtin.command: "docker context use {{ colima_context }}"
+  when:
+    - colima_set_docker_context | bool
+    - colima_current_context.stdout != colima_context
+  changed_when: true
+
+- name: Write the login agent that starts the VM
+  ansible.builtin.template:
+    src: colima.plist.j2
+    dest: "{{ colima_plist }}"
+    mode: "0644"
+  when: colima_autostart | bool
+  notify: Reload colima agent
+
+- name: Make sure the login agent is loaded
+  ansible.builtin.shell: |
+    launchctl print gui/$(id -u)/{{ colima_label }} >/dev/null 2>&1 && exit 0
+    launchctl bootstrap gui/$(id -u) {{ colima_plist }} && echo loaded
+  register: colima_agent
+  changed_when: "'loaded' in colima_agent.stdout"
+  when: colima_autostart | bool
+
+- name: Wait for Docker in the VM
+  ansible.builtin.command: "docker --context {{ colima_context }} info --format '{{ '{{' }}.ServerVersion{{ '}}' }}'"
+  register: colima_docker
+  until: colima_docker.rc == 0
+  retries: 30
+  delay: 2
+  changed_when: false
