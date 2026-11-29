@@ -1,6 +1,9 @@
 # Only Waldo's own images must be signed with the Cosign key in deploy/cosign/cosign.pub.
 # Postgres, Redis and SeaweedFS are third-party images we can't sign, so they are not matched.
-# Audit: a failure is recorded in the policy report, the pod is still admitted.
+# Deny: a pod with an unsigned or tampered image is rejected at admission.
+# failurePolicy Fail: if Kyverno is down, pods in the waldo namespace are rejected too, so an
+# outage can't let unsigned images through. The webhook only covers the waldo namespace,
+# so kube-system and Kyverno itself are not affected.
 # The signatures have no transparency log entry (the pipeline signs with --tlog-upload=false),
 # so the log checks are off. mutateDigest pins each tag to the digest that was verified.
 apiVersion: policies.kyverno.io/v1
@@ -8,8 +11,8 @@ kind: ImageValidatingPolicy
 metadata:
   name: verify-waldo-images
 spec:
-  validationActions: [Audit]
-  failurePolicy: Ignore
+  validationActions: [Deny]
+  failurePolicy: Fail
   webhookConfiguration:
     timeoutSeconds: 15
   evaluation:

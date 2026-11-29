@@ -1,11 +1,11 @@
 # Every container in the waldo namespace must run as a non-root user, set on the
-# container or inherited from the pod. Audit: recorded in the policy report only.
+# container or inherited from the pod. Deny: a pod that breaks the rule is rejected.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: require-run-as-non-root
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
