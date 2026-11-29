@@ -12,7 +12,10 @@ from app.accounts.deps import get_redis
 from app.accounts.repository import SqlUserRepository
 from app.db import get_db
 from app.listings.repository import SqlListingRepository
+from app.photos.storage import get_store
 from app.settings import Settings, get_settings
+from tests.fakes import InMemoryStore
+from tests.web import image_bytes
 
 pytestmark = pytest.mark.integration
 
@@ -112,6 +115,8 @@ def client(make_session, redis_url):
     main.app.dependency_overrides[get_db] = db
     main.app.dependency_overrides[get_redis] = redis
     main.app.dependency_overrides[get_settings] = lambda: Settings(cookie_secure=False)
+    store = InMemoryStore()
+    main.app.dependency_overrides[get_store] = lambda: store
     yield TestClient(main.app)
     main.app.dependency_overrides.clear()
 
@@ -132,10 +137,15 @@ def test_create_publish_edit_withdraw(client):
     path = f"/listings/{listing['id']}"
 
     assert TestClient(main.app).get(path).status_code == 404
+    assert client.post(f"{path}/publish", headers=csrf).status_code == 409  # no photo yet
+    files = {"file": ("p.jpg", image_bytes(), "image/jpeg")}
+    photo = client.post(f"{path}/photos", files=files, headers=csrf).json()
     assert client.post(f"{path}/publish", headers=csrf).json()["status"] == "active"
+    assert TestClient(main.app).get(photo["thumb_url"]).status_code == 200
     assert TestClient(main.app).get(path).status_code == 200
     r = client.patch(path, json={"title": "Black folding umbrella"}, headers=csrf)
     assert r.json()["title"] == "Black folding umbrella"
     assert client.post(f"{path}/withdraw", headers=csrf).json()["status"] == "closed"
     assert client.patch(path, json={"title": "Again"}, headers=csrf).status_code == 409
     assert TestClient(main.app).get(path).status_code == 404
+    assert TestClient(main.app).get(photo["url"]).status_code == 404

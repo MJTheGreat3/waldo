@@ -85,7 +85,6 @@ Every service gets a multi-stage Dockerfile, `.dockerignore`, non-root user, pin
 
 Done: all seven workloads deployed by the pipeline with probes green, compose stack, Alembic migrations with pgvector, the shared `services/common` package, JSON logs with request ids, Makefile, ADR-001 and the reduced-resource profile ([resources.md](resources.md)). The P4 gates started early: Gitleaks, Hadolint, Semgrep, Trivy (repo and images) all block, and Syft SBOMs are archived.
 
-Still to do: the `colima` and `kind` Ansible roles.
 
 ### P2: Core product
 
@@ -98,6 +97,8 @@ Two sub-phases, each shipped as small vertical slices.
 - Guided create form with photo preview, profile, account deletion, accessibility basics.
 - ADR-003, ADR-004, ADR-006.
 - SRS: FR-001 to FR-011, FR-030, NFR-001, 002, 007, 011, 012, 017, 018, 019. AC-01, 02, 03.
+
+Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); listings with the lifecycle and the create, edit and my-listings pages; photo upload with validation, re-encoding, SeaweedFS storage and visibility-checked serving (ADR-003). Next: the photo UI, then browse and search.
 
 **P2b: claims and moderation**
 

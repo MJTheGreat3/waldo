@@ -25,6 +25,10 @@ class Settings:
     login_window_seconds: int = 15 * 60
     register_per_client: int = 10
     register_window_seconds: int = 3600
+    # Photos (SRS 4.1: JPEG, PNG or WebP, at most 5 per listing, 5 MB each).
+    max_photos_per_listing: int = 5
+    max_photo_bytes: int = 5 * 1024 * 1024
+    photo_uploads_per_hour: int = 60
 
 
 @lru_cache

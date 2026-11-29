@@ -9,3 +9,9 @@ sqlalchemy==2.1.8
 greenlet==3.5.6
 argon2-cffi==25.1.0
 email-validator==2.4.0
+# Photos: decode, check and re-encode uploads; store them in SeaweedFS over S3.
+pillow==13.0.0
+python-multipart==0.0.33
+boto3==1.44.3
+# boto3 accepts any 1.44.x botocore, which releases daily; pin the matching one.
+botocore==1.44.3
