@@ -27,6 +27,24 @@ spec:
       labels: {{- include "waldo.labels" (dict "name" "api") | nindent 8 }}
     spec:
       {{- include "waldo.appPodSecurity" . | nindent 6 }}
+      # Migrations run before every api start. env.py takes an advisory lock,
+      # so replicas starting together apply them once.
+      initContainers:
+        - name: migrate
+          image: {{ include "waldo.image" (dict "root" $ "name" "api") }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            {{- include "waldo.commonEnv" $ | nindent 12 }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: postgres-password }
+            - name: DATABASE_URL
+              value: postgresql://waldo:$(POSTGRES_PASSWORD)@waldo-postgres:5432/waldo
+          {{- include "waldo.appContainerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
       containers:
         - name: api
           image: {{ include "waldo.image" (dict "root" $ "name" "api") }}

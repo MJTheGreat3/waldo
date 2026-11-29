@@ -12,8 +12,9 @@ FROM ${PYTHON_IMAGE} AS test
 WORKDIR /src
 COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
-COPY pyproject.toml ./
+COPY pyproject.toml alembic.ini ./
 COPY app/ app/
+COPY migrations/ migrations/
 COPY tests/ tests/
 RUN ruff check . && pytest -q
 
@@ -25,7 +26,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     APP_VERSION=${APP_VERSION}
 COPY --from=deps /install /usr/local
 WORKDIR /app
+COPY alembic.ini ./
 COPY app/ app/
+COPY migrations/ migrations/
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin waldo
 USER 10001
 EXPOSE 8000
