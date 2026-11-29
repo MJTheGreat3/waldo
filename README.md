@@ -33,6 +33,10 @@ This starts the frontend, api (`:8000`), worker, matcher (`:8001`), Postgres wit
 
 `docker compose down` stops everything and keeps the data; add `-v` to wipe it.
 
+### Database migrations
+
+Schema changes are Alembic migrations in `services/api/migrations/versions/`. They run automatically: the `migrate` service in compose, and an init container before each api pod in the cluster. To add one, copy the latest file, give it the next number (`0002_add_items.py`), and set `revision` to that number and `down_revision` to the previous one. CI fails if two branches leave two heads.
+
 ## Contributing
 
 - No direct pushes to `main`. Open a pull request, get one review, wait for a green Jenkins check.

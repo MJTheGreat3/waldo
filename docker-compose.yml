@@ -70,7 +70,23 @@ services:
       storage:
         condition: service_healthy
 
+  # One-shot: applies database migrations, then exits. The api waits for it.
+  migrate:
+    image: waldo-api:local
+    build:
+      context: ./services/api
+      args:
+        APP_VERSION: local
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *python-env
+      DATABASE_URL: postgresql://waldo:${POSTGRES_PASSWORD:-waldo}@postgres:5432/waldo
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
+    image: waldo-api:local
     build:
       context: ./services/api
       args:
@@ -87,8 +103,8 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       storage-init:
