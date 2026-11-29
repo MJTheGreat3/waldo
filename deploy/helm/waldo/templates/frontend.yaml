@@ -21,6 +21,8 @@ spec:
         app.kubernetes.io/name: waldo-frontend
         app.kubernetes.io/part-of: waldo
     spec:
+      # uid 101 is the nginx user in nginx-unprivileged.
+      {{- include "waldo.podSecurity" (dict "uid" 101 "gid" 101) | nindent 6 }}
       containers:
         - name: frontend
           image: "{{ .Values.image.registry }}/waldo-frontend:{{ .Values.image.tag }}"
@@ -39,11 +41,14 @@ spec:
               port: 8080
             initialDelaySeconds: 10
             periodSeconds: 10
-          securityContext:
-            allowPrivilegeEscalation: false
-            runAsNonRoot: true
+          {{- include "waldo.containerSecurity" . | nindent 10 }}
           resources:
             {{- toYaml .Values.frontend.resources | nindent 12 }}
+          # nginx-unprivileged keeps its pid file and temp files in /tmp.
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service

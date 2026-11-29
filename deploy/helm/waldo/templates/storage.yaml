@@ -59,6 +59,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: data
@@ -87,6 +92,10 @@ spec:
         - name: create-bucket
           image: {{ .image }}
           command: ["sh", "-c"]
+          # weed shell keeps its history in $HOME; point it at the writable /tmp.
+          env:
+            - name: HOME
+              value: /tmp
           # weed shell exits 1 if the bucket exists, so check first.
           args:
             - |
@@ -99,5 +108,9 @@ spec:
           {{- include "waldo.containerSecurity" . | nindent 10 }}
           resources:
             limits: { cpu: 100m, memory: 64Mi }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
 {{- end }}
 {{- end }}

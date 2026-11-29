@@ -8,7 +8,7 @@ app.kubernetes.io/part-of: waldo
 app.kubernetes.io/name: waldo-{{ .name }}
 {{- end }}
 
-{{/* Pod security for the data stores: fixed non-root user, no privilege escalation. */}}
+{{/* Pod security for the data stores and frontend: fixed non-root user. */}}
 {{- define "waldo.podSecurity" -}}
 securityContext:
   runAsNonRoot: true
@@ -19,9 +19,11 @@ securityContext:
     type: RuntimeDefault
 {{- end }}
 
+{{/* Read-only root: anything a container writes goes to a volume (data or /tmp). */}}
 {{- define "waldo.containerSecurity" -}}
 securityContext:
   allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
   capabilities:
     drop: ["ALL"]
 {{- end }}
