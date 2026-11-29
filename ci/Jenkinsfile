@@ -135,25 +135,42 @@ pipeline {
     }
 
     stage('Integration tests') {
-      // The api's integration tests against a throwaway Postgres and Redis on
-      // a private network. Everything is named per build, so builds running at
-      // the same time don't clash, and removed on exit. The build reuses the
-      // cached test stage from above.
+      // The api's integration tests against a throwaway Postgres, Redis and
+      // SeaweedFS (S3) on a private network. Everything is named per build, so
+      // builds running at the same time don't clash, and removed on exit with
+      // its volumes. The build reuses the cached test stage from above.
+      // A skipped test fails the stage: a missing service must not pass quietly.
       steps {
         sh '''
           id=$(echo "it-$BUILD_TAG" | tr -c 'a-zA-Z0-9-' '-' | tr 'A-Z' 'a-z')
-          cleanup() { docker rm -f "$id-pg" "$id-redis" >/dev/null 2>&1 || true; docker network rm "$id" >/dev/null 2>&1 || true; }
+          cleanup() { docker rm -fv "$id-pg" "$id-redis" "$id-s3" >/dev/null 2>&1 || true; docker network rm "$id" >/dev/null 2>&1 || true; }
           trap cleanup EXIT
+          mkdir -p reports
           docker network create "$id"
           docker run -d --name "$id-pg" --network "$id" -e POSTGRES_USER=waldo -e POSTGRES_PASSWORD=waldo -e POSTGRES_DB=waldo pgvector/pgvector:0.8.7-pg17
           docker run -d --name "$id-redis" --network "$id" redis:8.12-alpine
+          docker run -d --name "$id-s3" --network "$id" -e AWS_ACCESS_KEY_ID=waldo -e AWS_SECRET_ACCESS_KEY=waldo-local-only \
+            chrislusf/seaweedfs:4.55 server -dir=/data -s3 -s3.port=8333 -volume.max=8
           for i in $(seq 1 30); do docker exec "$id-pg" pg_isready -U waldo -d waldo && break; sleep 1; done
+          for i in $(seq 1 60); do
+            docker exec "$id-s3" sh -c 'wget -qO- http://127.0.0.1:8333/healthz && wget -qO- http://127.0.0.1:9333/cluster/healthz' >/dev/null 2>&1 && break
+            sleep 1
+          done
+          echo 's3.bucket.create -name waldo-images' | docker exec -i "$id-s3" weed shell -master=127.0.0.1:9333
           docker build --target test --build-context common=services/common -t "waldo-api:$id" services/api
+          rc=0
           docker run --rm --network "$id" \
             -e DATABASE_URL="postgresql://waldo:waldo@$id-pg:5432/waldo" \
             -e REDIS_URL="redis://$id-redis:6379/0" \
-            "waldo-api:$id" pytest -q -m integration
+            -e S3_ENDPOINT="http://$id-s3:8333" -e S3_BUCKET=waldo-images \
+            -e S3_ACCESS_KEY=waldo -e S3_SECRET_KEY=waldo-local-only \
+            "waldo-api:$id" pytest -q -m integration -rs > reports/integration-api.txt 2>&1 || rc=$?
+          cat reports/integration-api.txt
           docker rmi "waldo-api:$id" >/dev/null || true
+          if grep -Eq '[0-9]+ skipped' reports/integration-api.txt; then
+            echo "Integration tests were skipped"; rc=1
+          fi
+          exit $rc
         '''
       }
     }
