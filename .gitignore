@@ -13,3 +13,4 @@ build/
 .ansible/
 kubeconfig*
 reports/
+.cosign-docker/
