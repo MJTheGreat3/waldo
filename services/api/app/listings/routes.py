@@ -4,7 +4,7 @@ import logging
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.deps import current_user, optional_session
@@ -12,7 +12,15 @@ from app.accounts.sessions import Session
 from app.db import get_db
 from app.listings import lifecycle
 from app.listings.repository import ListingRepository, SqlListingRepository
-from app.listings.schemas import ListingIn, ListingOut, ListingPage, ListingPatch, PhotoOut
+from app.listings.schemas import (
+    BrowsePage,
+    BrowseQuery,
+    ListingIn,
+    ListingOut,
+    ListingPage,
+    ListingPatch,
+    PhotoOut,
+)
 from app.models import Listing, ListingPhoto, User
 from app.photos.deps import Photos
 
@@ -62,6 +70,25 @@ async def create_listing(body: ListingIn, user: CurrentUser, repo: Repo) -> List
     listing = await repo.create(user.id, body.model_dump())
     log.info("listing created", extra={"listing_id": str(listing.id), "kind": listing.kind})
     return _out(listing, user.id)
+
+
+@router.get("/listings")
+async def browse_listings(
+    query: Annotated[BrowseQuery, Query()],
+    repo: Repo,
+    photos: Photos,
+    session: Annotated[Session | None, Depends(optional_session)],
+) -> BrowsePage:
+    """Public: active listings only, newest first unless a search or sort says otherwise."""
+    items, total = await repo.browse(query)
+    found = await photos.for_listings([x.id for x in items])
+    viewer = session.user_id if session else None
+    return BrowsePage(
+        items=[_out(x, viewer, found.get(x.id, [])) for x in items],
+        total=total,
+        page=query.page,
+        page_size=query.page_size,
+    )
 
 
 @router.get("/listings/{listing_id}")

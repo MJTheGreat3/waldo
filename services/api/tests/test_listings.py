@@ -17,7 +17,8 @@ pytestmark = pytest.mark.usefixtures("backend")
 def test_create_starts_as_a_draft(alice):
     listing = create(alice)
     assert listing["status"] == "draft"
-    assert listing["owner_id"] == alice.user_id
+    # Owners are never named in listings, so nobody can link one owner's listings.
+    assert "owner_id" not in listing
     assert listing["is_owner"] is True
     assert listing["published_at"] is None
 
