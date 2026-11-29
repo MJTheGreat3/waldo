@@ -4,6 +4,10 @@
 # failurePolicy Fail: if Kyverno is down, pods in the waldo namespace are rejected too, so an
 # outage can't let unsigned images through. The webhook only covers the waldo namespace,
 # so kube-system and Kyverno itself are not affected.
+# The webhook gets the longest timeout Kubernetes allows (30s): fetching signatures from
+# Docker Hub can be slow, and a timeout here is a rejected pod. Kyverno logs in with the
+# dockerhub-credentials Secret in its own namespace (made by the helm_deploy role), so the
+# lookups use the account's pull limit and not the anonymous one shared with every build.
 # The signatures have no transparency log entry (the pipeline signs with --tlog-upload=false),
 # so the log checks are off. mutateDigest pins each tag to the digest that was verified.
 apiVersion: policies.kyverno.io/v1
@@ -14,7 +18,10 @@ spec:
   validationActions: [Deny]
   failurePolicy: Fail
   webhookConfiguration:
-    timeoutSeconds: 15
+    timeoutSeconds: 30
+  credentials:
+    secrets:
+      - dockerhub-credentials
   evaluation:
     background:
       enabled: false

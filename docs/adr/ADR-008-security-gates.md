@@ -31,7 +31,7 @@ Each gate was added report-only first and made blocking in a second PR, once the
 - `verify-waldo-images` checks the Cosign signature against the committed public key for our Docker Hub images. It uses `failurePolicy: Fail`.
 - `require-run-as-non-root` and `require-resource-limits` use `failurePolicy: Ignore`.
 
-The policies are applied by the `helm_deploy` role before each `helm upgrade`.
+The policies are applied by the `helm_deploy` role before each `helm upgrade`. The signature policy has the longest webhook timeout Kubernetes allows (30 seconds) and logs in to Docker Hub with a Secret that the same role writes from the pipeline's Docker Hub token, so the signature lookups use that account's pull limit and not the anonymous one.
 
 **Reports.** Jenkins archives `reports/**` on every build: Trivy JSON, the rendered charts, SBOMs, integration test output and the ZAP HTML and JSON.
 
