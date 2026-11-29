@@ -4,7 +4,9 @@ import uuid
 from datetime import UTC, datetime
 
 from app.accounts.repository import EmailTaken
-from app.models import Listing, ListingEvent, User
+from app.models import Listing, ListingEvent, ListingPhoto, User
+from app.photos.repository import TooManyPhotos
+from app.photos.storage import StorageError
 
 
 class InMemoryUsers:
@@ -91,3 +93,59 @@ class InMemoryListings:
 
     async def history(self, listing_id):
         return [e for e in self.events if e.listing_id == listing_id]
+
+
+class InMemoryPhotos:
+    def __init__(self):
+        self.photos: dict[uuid.UUID, ListingPhoto] = {}
+
+    async def add(self, photo_id, listing_id, width, height, size_bytes, limit):
+        if await self.count(listing_id) >= limit:
+            raise TooManyPhotos(listing_id)
+        photo = ListingPhoto(
+            id=photo_id, listing_id=listing_id, width=width, height=height,
+            size_bytes=size_bytes, created_at=datetime.now(UTC),
+        )
+        self.photos[photo.id] = photo
+        return photo
+
+    async def get(self, photo_id):
+        return self.photos.get(photo_id)
+
+    async def count(self, listing_id):
+        return sum(1 for p in self.photos.values() if p.listing_id == listing_id)
+
+    async def for_listings(self, listing_ids):
+        grouped = {}
+        for photo in sorted(self.photos.values(), key=lambda p: p.created_at):
+            if photo.listing_id in listing_ids:
+                grouped.setdefault(photo.listing_id, []).append(photo)
+        return grouped
+
+    async def delete(self, photo):
+        self.photos.pop(photo.id, None)
+
+
+class InMemoryStore:
+    """Object storage in a dict. Set `broken` to make every call fail."""
+
+    def __init__(self):
+        self.objects: dict[str, bytes] = {}
+        self.broken = False
+
+    def _check(self):
+        if self.broken:
+            raise StorageError("storage is down")
+
+    async def put(self, key, data):
+        self._check()
+        self.objects[key] = data
+
+    async def get(self, key):
+        self._check()
+        return self.objects.get(key)
+
+    async def delete(self, keys):
+        self._check()
+        for key in keys:
+            self.objects.pop(key, None)

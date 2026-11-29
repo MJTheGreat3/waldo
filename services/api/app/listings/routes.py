@@ -12,8 +12,9 @@ from app.accounts.sessions import Session
 from app.db import get_db
 from app.listings import lifecycle
 from app.listings.repository import ListingRepository, SqlListingRepository
-from app.listings.schemas import ListingIn, ListingOut, ListingPage, ListingPatch
-from app.models import Listing, User
+from app.listings.schemas import ListingIn, ListingOut, ListingPage, ListingPatch, PhotoOut
+from app.models import Listing, ListingPhoto, User
+from app.photos.deps import Photos
 
 log = logging.getLogger("waldo.listings")
 router = APIRouter(tags=["listings"])
@@ -29,13 +30,26 @@ CurrentUser = Annotated[User, Depends(current_user)]
 NOT_FOUND = "Listing not found"
 
 
-def _out(listing: Listing, viewer_id: uuid.UUID | None) -> ListingOut:
+def _out(
+    listing: Listing, viewer_id: uuid.UUID | None, photos: list[ListingPhoto] = ()
+) -> ListingOut:
     out = ListingOut.model_validate(listing, from_attributes=True)
     out.is_owner = viewer_id == listing.owner_id
+    out.photos = [PhotoOut.of(p) for p in photos]
     return out
 
 
-async def _owned(repo: ListingRepository, listing_id: uuid.UUID, user: User) -> Listing:
+async def _with_photos(listing: Listing, viewer_id: uuid.UUID | None, photos: Photos):
+    found = await photos.for_listings([listing.id])
+    return _out(listing, viewer_id, found.get(listing.id, []))
+
+
+def can_view(listing: Listing, viewer_id: uuid.UUID | None) -> bool:
+    """Public listings are visible to everyone; anything else only to its owner."""
+    return listing.status in lifecycle.PUBLIC or listing.owner_id == viewer_id
+
+
+async def owned(repo: ListingRepository, listing_id: uuid.UUID, user: User) -> Listing:
     """The listing if the caller owns it. Others get 404, so they learn nothing."""
     listing = await repo.get(listing_id)
     if listing is None or listing.owner_id != user.id:
@@ -54,20 +68,21 @@ async def create_listing(body: ListingIn, user: CurrentUser, repo: Repo) -> List
 async def get_listing(
     listing_id: uuid.UUID,
     repo: Repo,
+    photos: Photos,
     session: Annotated[Session | None, Depends(optional_session)],
 ) -> ListingOut:
     listing = await repo.get(listing_id)
     viewer = session.user_id if session else None
-    if listing is None or (listing.status not in lifecycle.PUBLIC and listing.owner_id != viewer):
+    if listing is None or not can_view(listing, viewer):
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
-    return _out(listing, viewer)
+    return await _with_photos(listing, viewer, photos)
 
 
 @router.patch("/listings/{listing_id}")
 async def edit_listing(
-    listing_id: uuid.UUID, body: ListingPatch, user: CurrentUser, repo: Repo
+    listing_id: uuid.UUID, body: ListingPatch, user: CurrentUser, repo: Repo, photos: Photos
 ) -> ListingOut:
-    listing = await _owned(repo, listing_id, user)
+    listing = await owned(repo, listing_id, user)
     if listing.status not in lifecycle.EDITABLE:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -83,33 +98,44 @@ async def edit_listing(
             "The start of the date range must be before its end",
         )
     listing = await repo.update(listing, changes)
-    return _out(listing, user.id)
+    return await _with_photos(listing, user.id, photos)
 
 
-async def _act(action: str, listing_id: uuid.UUID, user: User, repo: ListingRepository):
-    listing = await _owned(repo, listing_id, user)
+async def _act(
+    action: str, listing_id: uuid.UUID, user: User, repo: ListingRepository, photos: Photos
+):
+    listing = await owned(repo, listing_id, user)
     try:
         target = lifecycle.check(action, listing.status, lifecycle.OWNER)
     except lifecycle.TransitionError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from None
+    # FR-005: a listing needs at least one photo before anyone else can see it.
+    if action == "publish" and await photos.count(listing.id) == 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Add at least one photo before publishing")
     listing = await repo.set_status(listing, target, user.id)
     log.info(
         "listing status changed",
         extra={"listing_id": str(listing.id), "action": action, "status": target},
     )
-    return _out(listing, user.id)
+    return await _with_photos(listing, user.id, photos)
 
 
 @router.post("/listings/{listing_id}/publish")
-async def publish_listing(listing_id: uuid.UUID, user: CurrentUser, repo: Repo) -> ListingOut:
-    return await _act("publish", listing_id, user, repo)
+async def publish_listing(
+    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos
+) -> ListingOut:
+    return await _act("publish", listing_id, user, repo, photos)
 
 
 @router.post("/listings/{listing_id}/withdraw")
-async def withdraw_listing(listing_id: uuid.UUID, user: CurrentUser, repo: Repo) -> ListingOut:
-    return await _act("withdraw", listing_id, user, repo)
+async def withdraw_listing(
+    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos
+) -> ListingOut:
+    return await _act("withdraw", listing_id, user, repo, photos)
 
 
 @router.get("/me/listings")
-async def my_listings(user: CurrentUser, repo: Repo) -> ListingPage:
-    return ListingPage(items=[_out(x, user.id) for x in await repo.list_by_owner(user.id)])
+async def my_listings(user: CurrentUser, repo: Repo, photos: Photos) -> ListingPage:
+    mine = await repo.list_by_owner(user.id)
+    found = await photos.for_listings([x.id for x in mine])
+    return ListingPage(items=[_out(x, user.id, found.get(x.id, [])) for x in mine])

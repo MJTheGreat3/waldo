@@ -63,6 +63,25 @@ class ListingPatch(BaseModel):
         return self
 
 
+class PhotoOut(BaseModel):
+    id: uuid.UUID
+    width: int
+    height: int
+    # Paths on this api; the frontend reaches them under /api.
+    url: str
+    thumb_url: str
+
+    @classmethod
+    def of(cls, photo) -> "PhotoOut":
+        return cls(
+            id=photo.id,
+            width=photo.width,
+            height=photo.height,
+            url=f"/photos/{photo.id}",
+            thumb_url=f"/photos/{photo.id}/thumb",
+        )
+
+
 class ListingOut(BaseModel):
     id: uuid.UUID
     owner_id: uuid.UUID
@@ -78,6 +97,7 @@ class ListingOut(BaseModel):
     updated_at: datetime
     published_at: datetime | None
     is_owner: bool = Field(False, description="True when the caller owns the listing")
+    photos: list[PhotoOut] = Field(default_factory=list, description="Oldest first")
 
 
 class ListingPage(BaseModel):

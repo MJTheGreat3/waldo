@@ -1,0 +1,36 @@
+"""Fixtures for the listing and photo endpoint tests. Modules opt in with
+`pytestmark = pytest.mark.usefixtures("backend")` or by asking for a browser."""
+
+import pytest
+
+from app import main
+from app.accounts.deps import get_redis, get_repo
+from app.listings.routes import get_listings
+from app.photos.deps import get_photos
+from app.photos.storage import get_store
+from app.settings import get_settings
+from tests.web import Backend, Browser
+
+
+@pytest.fixture
+def backend():
+    b = Backend()
+    overrides = main.app.dependency_overrides
+    overrides[get_repo] = lambda: b.users
+    overrides[get_listings] = lambda: b.listings
+    overrides[get_photos] = lambda: b.photos
+    overrides[get_store] = lambda: b.store
+    overrides[get_redis] = lambda: b.redis
+    overrides[get_settings] = lambda: b.settings
+    yield b
+    overrides.clear()
+
+
+@pytest.fixture
+def alice(backend):
+    return Browser("alice", backend)
+
+
+@pytest.fixture
+def bob(backend):
+    return Browser("bob", backend)

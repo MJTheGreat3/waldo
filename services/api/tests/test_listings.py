@@ -1,83 +1,14 @@
 """Listing endpoints against in-memory users, listings and fakeredis."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 import pytest
-from fakeredis import FakeAsyncRedis
 from fastapi.testclient import TestClient
 
 from app import main
-from app.accounts.deps import get_redis, get_repo
-from app.listings.routes import get_listings
-from app.settings import Settings, get_settings
-from tests.fakes import InMemoryListings, InMemoryUsers
+from tests.web import LOST_BOTTLE, NOW, create
 
-NOW = datetime.now(UTC)
-LOST_BOTTLE = {
-    "kind": "lost",
-    "title": "Blue water bottle",
-    "description": "Steel bottle with a dented lid, left near the library.",
-    "category": "accessories",
-    "area": "Library, ground floor",
-    "occurred_from": (NOW - timedelta(days=2)).isoformat(),
-    "occurred_to": (NOW - timedelta(days=1)).isoformat(),
-}
-
-
-@pytest.fixture
-def listings():
-    return InMemoryListings()
-
-
-@pytest.fixture(autouse=True)
-def app_overrides(listings):
-    users, redis = InMemoryUsers(), FakeAsyncRedis()
-    main.app.dependency_overrides[get_repo] = lambda: users
-    main.app.dependency_overrides[get_redis] = lambda: redis
-    main.app.dependency_overrides[get_listings] = lambda: listings
-    main.app.dependency_overrides[get_settings] = lambda: Settings(cookie_secure=False)
-    yield
-    main.app.dependency_overrides.clear()
-
-
-class Browser:
-    """A signed-in client that sends its CSRF token like the frontend does."""
-
-    def __init__(self, name: str):
-        self.client = TestClient(main.app)
-        r = self.client.post(
-            "/auth/register",
-            json={"email": f"{name}@example.com", "password": "correct horse battery",
-                  "display_name": name.title()},
-        )
-        assert r.status_code == 201, r.text
-        self.user_id = r.json()["user"]["id"]
-        self.csrf = r.json()["csrf_token"]
-
-    def get(self, path):
-        return self.client.get(path)
-
-    def post(self, path, json=None):
-        return self.client.post(path, json=json, headers={"X-CSRF-Token": self.csrf})
-
-    def patch(self, path, json):
-        return self.client.patch(path, json=json, headers={"X-CSRF-Token": self.csrf})
-
-
-@pytest.fixture
-def alice():
-    return Browser("alice")
-
-
-@pytest.fixture
-def bob():
-    return Browser("bob")
-
-
-def create(browser, **overrides):
-    r = browser.post("/listings", json={**LOST_BOTTLE, **overrides})
-    assert r.status_code == 201, r.text
-    return r.json()
+pytestmark = pytest.mark.usefixtures("backend")
 
 
 # Creating
@@ -213,7 +144,8 @@ def test_edit_cannot_change_kind_or_status(alice):
 # Status actions
 
 
-def test_publish_then_withdraw_records_history(alice, listings):
+def test_publish_then_withdraw_records_history(alice, backend):
+    listings = backend.listings
     listing = create(alice)
     r = alice.post(f"/listings/{listing['id']}/publish")
     assert r.json()["status"] == "active"
@@ -244,3 +176,21 @@ def test_status_actions_need_the_csrf_token(alice):
     listing = create(alice)
     r = alice.client.post(f"/listings/{listing['id']}/publish")
     assert r.status_code == 403
+
+
+def test_publishing_needs_a_photo(alice):
+    listing = create(alice, photo=False)
+    r = alice.post(f"/listings/{listing['id']}/publish")
+    assert r.status_code == 409
+    assert r.json()["detail"] == "Add at least one photo before publishing"
+    assert alice.get(f"/listings/{listing['id']}").json()["status"] == "draft"
+
+
+def test_listings_include_their_photos(alice):
+    listing = create(alice)
+    photos = alice.get(f"/listings/{listing['id']}").json()["photos"]
+    assert len(photos) == 1
+    assert photos[0]["url"] == f"/photos/{photos[0]['id']}"
+    assert photos[0]["thumb_url"] == f"/photos/{photos[0]['id']}/thumb"
+    mine = alice.get("/me/listings").json()["items"]
+    assert [len(x["photos"]) for x in mine] == [1]
