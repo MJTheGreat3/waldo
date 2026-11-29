@@ -1,0 +1,83 @@
+{{- with .Values.kubeStateMetrics }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-state-metrics
+  namespace: {{ $.Release.Namespace }}
+---
+# Reads object state in the Waldo namespace only, so pod health in the
+# dashboards comes from the API objects and not from the kubelet.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kube-state-metrics
+  namespace: {{ $.Values.waldoNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [list, watch]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kube-state-metrics
+  namespace: {{ $.Values.waldoNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kube-state-metrics
+subjects:
+  - kind: ServiceAccount
+    name: kube-state-metrics
+    namespace: {{ $.Release.Namespace }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-state-metrics
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "mon.labels" "kube-state-metrics" | nindent 4 }}
+spec:
+  selector: {{- include "mon.selector" "kube-state-metrics" | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-state-metrics
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "mon.labels" "kube-state-metrics" | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "mon.selector" "kube-state-metrics" | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mon.labels" "kube-state-metrics" | nindent 8 }}
+    spec:
+      serviceAccountName: kube-state-metrics
+      {{- include "mon.podSecurity" (dict "uid" 65534) | nindent 6 }}
+      containers:
+        - name: kube-state-metrics
+          image: {{ .image }}
+          args:
+            - --port=8080
+            - --resources=pods,deployments,statefulsets,jobs
+            - --namespaces={{ $.Values.waldoNamespace }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8081 }
+          livenessProbe:
+            httpGet: { path: /livez, port: 8080 }
+          {{- include "mon.containerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+{{- end }}

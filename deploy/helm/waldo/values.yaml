@@ -9,6 +9,8 @@ logLevel: INFO
 # Default deny plus per-service allows. Needs a CNI that enforces them (kindnet does).
 networkPolicy:
   enabled: true
+  # Namespace of the monitoring release, allowed to scrape /metrics. Empty to allow none.
+  monitoringNamespace: monitoring
 
 api:
   replicas: 1

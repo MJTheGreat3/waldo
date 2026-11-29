@@ -1,0 +1,12 @@
+---
+# Runs after helm_deploy: the chart's roles and role bindings live in the
+# Waldo namespace, which has to exist first.
+- name: Helm upgrade --install monitoring
+  ansible.builtin.command: >
+    helm upgrade --install {{ monitoring_release }} {{ monitoring_chart_path }}
+    --kube-context {{ monitoring_kube_context }}
+    --namespace {{ monitoring_namespace }} --create-namespace
+    --set waldoNamespace={{ monitoring_waldo_namespace }}
+    --wait --timeout {{ monitoring_timeout }} --atomic
+  register: monitoring_result
+  changed_when: "'has been upgraded' in monitoring_result.stdout or 'has been installed' in monitoring_result.stdout"

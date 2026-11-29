@@ -1,0 +1,24 @@
+# Namespace of the Waldo release, which Prometheus scrapes and reads pod state from.
+waldoNamespace: waldo
+
+prometheus:
+  image: prom/prometheus:v3.15.1
+  retention: 2d
+  scrapeInterval: 15s
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+
+grafana:
+  image: grafana/grafana:13.0.13
+  # Reachable on the Mac at :3000 through the kind port mapping (deploy/kind/kind-config.yaml).
+  nodePort: 30300
+  resources:
+    requests: { cpu: 25m, memory: 96Mi }
+    limits: { cpu: 300m, memory: 256Mi }
+
+kubeStateMetrics:
+  image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 96Mi }

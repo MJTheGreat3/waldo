@@ -1,0 +1,88 @@
+{{- with .Values.prometheus }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: {{ $.Release.Namespace }}
+---
+# Service discovery reads endpoints in the Waldo namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus-discovery
+  namespace: {{ $.Values.waldoNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [services, endpoints, pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-discovery
+  namespace: {{ $.Values.waldoNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus-discovery
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: {{ $.Release.Namespace }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "mon.labels" "prometheus" | nindent 4 }}
+spec:
+  selector: {{- include "mon.selector" "prometheus" | nindent 4 }}
+  ports:
+    - name: http
+      port: 9090
+---
+# Metrics live in an emptyDir: a redeploy of this release starts with no history.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "mon.labels" "prometheus" | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "mon.selector" "prometheus" | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "mon.labels" "prometheus" | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/prometheus-config.yaml") $ | sha256sum }}
+    spec:
+      serviceAccountName: prometheus
+      {{- include "mon.podSecurity" (dict "uid" 65534) | nindent 6 }}
+      containers:
+        - name: prometheus
+          image: {{ .image }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time={{ .retention }}
+          ports:
+            - containerPort: 9090
+          readinessProbe:
+            httpGet: { path: /-/ready, port: 9090 }
+          livenessProbe:
+            httpGet: { path: /-/healthy, port: 9090 }
+          {{- include "mon.containerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/prometheus }
+            - { name: data, mountPath: /prometheus }
+      volumes:
+        - name: config
+          configMap: { name: prometheus-config }
+        - { name: data, emptyDir: {} }
+{{- end }}

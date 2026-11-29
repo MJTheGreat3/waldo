@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: {{ .Release.Namespace }}
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: {{ .Values.prometheus.scrapeInterval }}
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+      - job_name: kube-state-metrics
+        static_configs:
+          - targets: ["kube-state-metrics:8080"]
+      # The api, matcher and worker Services each have an `http` port that
+      # serves /metrics. One target per pod, so replicas show separately.
+      - job_name: waldo
+        kubernetes_sd_configs:
+          - role: endpoints
+            namespaces:
+              names: [{{ .Values.waldoNamespace }}]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_service_name]
+            regex: waldo-(api|matcher|worker)
+            action: keep
+          - source_labels: [__meta_kubernetes_endpoint_port_name]
+            regex: http
+            action: keep
+          - source_labels: [__meta_kubernetes_service_name]
+            regex: waldo-(.*)
+            replacement: $1
+            target_label: service
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
