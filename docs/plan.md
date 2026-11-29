@@ -131,7 +131,32 @@ One gate per PR, report-only first and then blocking: Gitleaks, Semgrep, Trivy f
 
 Done: every gate is in and blocking except Syft and ZAP, which only report. Images are signed with Cosign and the SBOM is attached. Kyverno rejects unsigned images in the `waldo` namespace and pods without limits or a non-root user. The chart has a default-deny NetworkPolicy plus one per service, and ADR-008 records the choices.
 
-Still to do, on the server Mac: watch the first `main` build with the Sign, Trivy config and ZAP stages, check that `kubectl get policyreport -n waldo` is clean, and show an unsigned image being rejected. The Cosign key and password go in `~/.waldo-secrets.yml`.
+Exit met. Both rejections were shown on the server:
+
+- **Unsigned image.** With the Kyverno policies applied and the policy reports clean (58 reports, no failures), creating a pod from an unsigned tag in `waldo` is denied (PR #40):
+
+  ```
+  Error from server: admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-verify-waldo-images" denied the request:
+  Policy verify-waldo-images failed: image is not signed with the Waldo Cosign key; ... no signatures found
+  ```
+
+- **Image with CRITICAL CVEs.** PR #50 (a throwaway, never merged) switched the frontend to an old nginx base with no patching. The Trivy image scan found 5 fixable CRITICAL and 23 HIGH findings, and the build stopped there, so nothing was pushed, signed or deployed:
+
+  ```
+  dheerajmurthy/waldo-frontend:160425ac (alpine 3.14.6)
+  Total: 28 (HIGH: 23, CRITICAL: 5)
+  curl     CVE-2022-32207  CRITICAL  7.79.1-r1  fixed in 7.79.1-r2
+  curl     CVE-2023-23914  CRITICAL  7.79.1-r1  fixed in 7.79.1-r5
+  libcurl  CVE-2022-32207  CRITICAL  7.79.1-r1  fixed in 7.79.1-r2
+  libcurl  CVE-2023-23914  CRITICAL  7.79.1-r1  fixed in 7.79.1-r5
+  zlib     CVE-2022-37434  CRITICAL  1.2.12-r0  fixed in 1.2.12-r2
+  Stage "SBOM" skipped due to earlier failure(s)
+  Stage "Push to Docker Hub" skipped due to earlier failure(s)
+  ERROR: Fixable HIGH/CRITICAL CVEs in: frontend
+  Finished: FAILURE
+  ```
+
+The first `main` builds with the Sign, Trivy config and ZAP stages have run, and the Cosign key and password are in `~/.waldo-secrets.yml`.
 
 ### P5: Observability
 
