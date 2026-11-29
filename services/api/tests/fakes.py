@@ -4,6 +4,7 @@ import uuid
 from datetime import UTC, datetime
 
 from app.accounts.repository import EmailTaken
+from app.listings.repository import MAX_WORDS, WORD
 from app.models import Listing, ListingEvent, ListingPhoto, User
 from app.photos.repository import TooManyPhotos
 from app.photos.storage import StorageError
@@ -93,6 +94,31 @@ class InMemoryListings:
 
     async def history(self, listing_id):
         return [e for e in self.events if e.listing_id == listing_id]
+
+    async def browse(self, query):
+        """The SQL browse without stemming or ranking: every word must start a
+        word in the title, area or description."""
+        words = WORD.findall(query.q.lower())[:MAX_WORDS] if query.q else []
+
+        def matches(x):
+            text = set(WORD.findall(f"{x.title} {x.area} {x.description}".lower()))
+            return (
+                x.status == "active"
+                and (not query.kind or x.kind == query.kind)
+                and (not query.category or x.category == query.category)
+                and (not query.area or query.area.lower() in x.area.lower())
+                and (not query.from_ or x.occurred_to >= query.from_)
+                and (not query.to or x.occurred_from <= query.to)
+                and all(any(t.startswith(w) for t in text) for w in words)
+            )
+
+        found = sorted(
+            filter(matches, self.listings.values()),
+            key=lambda x: (x.published_at, x.id),
+            reverse=query.sort != "oldest",
+        )
+        start = (query.page - 1) * query.page_size
+        return found[start : start + query.page_size], len(found)
 
 
 class InMemoryPhotos:

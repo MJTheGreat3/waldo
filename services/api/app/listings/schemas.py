@@ -84,7 +84,6 @@ class PhotoOut(BaseModel):
 
 class ListingOut(BaseModel):
     id: uuid.UUID
-    owner_id: uuid.UUID
     kind: Kind
     title: str
     description: str
@@ -102,3 +101,51 @@ class ListingOut(BaseModel):
 
 class ListingPage(BaseModel):
     items: list[ListingOut]
+
+
+Sort = Literal["newest", "oldest", "relevance"]
+PAGE_SIZE = 20
+MAX_PAGE_SIZE = 50
+# Deep pages of a browse are never useful and only cost a large OFFSET.
+MAX_PAGE = 500
+
+
+class BrowseQuery(BaseModel):
+    """Filters for browsing public listings (FR-009, FR-010). All optional."""
+
+    q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = Field(
+        None, description="Words to find in the title, area or description"
+    )
+    kind: Kind | None = None
+    category: Category | None = None
+    area: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = Field(
+        None, description="Part of the area name, any case"
+    )
+    from_: datetime | None = Field(
+        None, alias="from", description="Listings whose time range ends on or after this"
+    )
+    to: datetime | None = Field(None, description="Listings whose time range starts by this")
+    sort: Sort | None = Field(None, description="Default: relevance with q, newest without")
+    page: int = Field(1, ge=1, le=MAX_PAGE)
+    page_size: int = Field(PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE)
+
+    @model_validator(mode="after")
+    def valid(self) -> "BrowseQuery":
+        for value in (self.from_, self.to):
+            if value is not None and value.tzinfo is None:
+                raise ValueError("Dates must include a timezone")
+        if self.from_ and self.to and self.from_ > self.to:
+            raise ValueError("The start of the date range must be before its end")
+        # An empty box in a form arrives as an empty string; it means no filter.
+        self.q = self.q or None
+        self.area = self.area or None
+        if self.sort is None or (self.sort == "relevance" and not self.q):
+            self.sort = "relevance" if self.q else "newest"
+        return self
+
+
+class BrowsePage(BaseModel):
+    items: list[ListingOut]
+    total: int = Field(description="Matching listings across all pages")
+    page: int
+    page_size: int
