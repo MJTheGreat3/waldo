@@ -20,6 +20,9 @@ class UserRepository(Protocol):
     async def get_by_id(self, user_id: uuid.UUID) -> User | None: ...
     async def create(self, email: str, display_name: str, password_hash: str) -> User: ...
     async def record_login(self, user: User, new_hash: str | None = None) -> None: ...
+    async def update(self, user: User, *, display_name: str | None = None,
+                     password_hash: str | None = None) -> User: ...
+    async def delete(self, user: User) -> None: ...
 
 
 class SqlUserRepository:
@@ -48,4 +51,22 @@ class SqlUserRepository:
         user.last_login_at = datetime.now(UTC)
         if new_hash:
             user.password_hash = new_hash
+        await self.session.commit()
+
+    async def update(
+        self, user: User, *, display_name: str | None = None, password_hash: str | None = None
+    ) -> User:
+        if display_name is not None:
+            user.display_name = display_name
+        if password_hash is not None:
+            user.password_hash = password_hash
+        await self.session.commit()
+        await self.session.refresh(user)
+        return user
+
+    async def delete(self, user: User) -> None:
+        """Delete the user. Their listings, photo rows and listing history go with
+        them (ON DELETE CASCADE); events they made on others' listings keep the
+        event and lose the actor (ON DELETE SET NULL)."""
+        await self.session.delete(user)
         await self.session.commit()

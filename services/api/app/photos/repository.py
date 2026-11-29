@@ -25,6 +25,7 @@ class PhotoRepository(Protocol):
         self, listing_ids: list[uuid.UUID]
     ) -> dict[uuid.UUID, list[ListingPhoto]]: ...
     async def delete(self, photo: ListingPhoto) -> None: ...
+    async def ids_owned_by(self, owner_id: uuid.UUID) -> list[uuid.UUID]: ...
 
 
 class SqlPhotoRepository:
@@ -73,3 +74,12 @@ class SqlPhotoRepository:
     async def delete(self, photo):
         await self.session.delete(photo)
         await self.session.commit()
+
+    async def ids_owned_by(self, owner_id):
+        """Every photo on every listing of one owner, whatever the listing's status."""
+        result = await self.session.execute(
+            select(ListingPhoto.id)
+            .join(Listing, Listing.id == ListingPhoto.listing_id)
+            .where(Listing.owner_id == owner_id)
+        )
+        return list(result.scalars())

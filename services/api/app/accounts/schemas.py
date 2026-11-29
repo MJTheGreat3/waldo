@@ -23,6 +23,23 @@ class LoginIn(BaseModel):
     password: Annotated[str, Field(max_length=128)]
 
 
+class ProfileIn(BaseModel):
+    display_name: DisplayName
+
+
+# The current password is checked, not validated: a wrong length is just wrong.
+CurrentPassword = Annotated[str, Field(max_length=128)]
+
+
+class PasswordIn(BaseModel):
+    current_password: CurrentPassword
+    new_password: Password
+
+
+class DeleteAccountIn(BaseModel):
+    password: CurrentPassword
+
+
 class UserOut(BaseModel):
     id: uuid.UUID
     email: str

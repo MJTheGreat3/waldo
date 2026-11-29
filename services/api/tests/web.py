@@ -38,6 +38,18 @@ class Backend:
     redis: FakeAsyncRedis = field(default_factory=FakeAsyncRedis)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
+    def __post_init__(self):
+        self.photos.listings = self.listings
+        self.users.on_delete.append(self._cascade)
+
+    def _cascade(self, user_id):
+        """What ON DELETE CASCADE does in Postgres: listings and their photos go."""
+        gone = {x.id for x in self.listings.listings.values() if x.owner_id == user_id}
+        for listing_id in gone:
+            del self.listings.listings[listing_id]
+        for photo_id in [p.id for p in self.photos.photos.values() if p.listing_id in gone]:
+            del self.photos.photos[photo_id]
+
 
 def image_bytes(fmt="JPEG", size=(800, 600), mode="RGB", color=(30, 90, 200), **save) -> bytes:
     out = io.BytesIO()
@@ -73,8 +85,8 @@ class Browser:
     def patch(self, path, json):
         return self.client.patch(path, json=json, headers=self._headers)
 
-    def delete(self, path):
-        return self.client.delete(path, headers=self._headers)
+    def delete(self, path, json=None):
+        return self.client.request("DELETE", path, json=json, headers=self._headers)
 
     def upload(self, listing_id, data=None, filename="photo.jpg", content_type="image/jpeg"):
         data = image_bytes() if data is None else data

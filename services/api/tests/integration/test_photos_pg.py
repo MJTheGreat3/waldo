@@ -97,8 +97,8 @@ async def test_database_rejects_impossible_photos(make_session, database_url, wi
         )
 
 
-# The S3 store needs SeaweedFS: `make test-integration` provides it, the CI
-# integration stage does not yet, so these skip there.
+# The S3 store needs SeaweedFS: `make test-integration` and the CI integration
+# stage both provide it, and CI fails the stage if any of these skip.
 
 
 @pytest.fixture
