@@ -131,7 +131,6 @@ export type Listing = ListingInput & {
   id: string;
   /** Oldest first. */
   photos: Photo[];
-  owner_id: string;
   status: ListingStatus;
   created_at: string;
   updated_at: string;
@@ -139,7 +138,31 @@ export type Listing = ListingInput & {
   is_owner: boolean;
 };
 
+export type Sort = "newest" | "oldest" | "relevance";
+
+/** Query for GET /listings. Dates are ISO 8601 with a timezone. */
+export type BrowseParams = {
+  q?: string;
+  kind?: Kind;
+  category?: Category;
+  area?: string;
+  from?: string;
+  to?: string;
+  sort?: Sort;
+  page?: number;
+};
+
+export type ListingResults = { items: Listing[]; total: number; page: number; page_size: number };
+
 export const listings = {
+  browse: (params: BrowseParams, signal?: AbortSignal) => {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(params)) {
+      if (value !== undefined && value !== "") query.set(name, String(value));
+    }
+    const qs = query.toString();
+    return request<ListingResults>(`/listings${qs ? `?${qs}` : ""}`, { signal });
+  },
   get: (id: string, signal?: AbortSignal) => request<Listing>(`/listings/${encodeURIComponent(id)}`, { signal }),
   mine: (signal?: AbortSignal) => request<{ items: Listing[] }>("/me/listings", { signal }),
   create: (body: ListingInput) => request<Listing>("/listings", { method: "POST", body }),

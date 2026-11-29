@@ -9,14 +9,16 @@ type Reply = { status?: number; body?: unknown; headers?: Record<string, string>
 type Handler = Reply | ((init: RequestInit) => Reply);
 
 /**
- * Replace fetch with a fake api. Routes are "METHOD /path" (without /api);
+ * Replace fetch with a fake api. Routes are "METHOD /path" (without /api), with
+ * or without a query string;
  * anything unlisted answers 404. Returns the mock to inspect calls.
  */
 export function mockApi(routes: Record<string, Handler>) {
   const mock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = typeof input === "string" ? input : input.toString();
     const key = `${init.method ?? "GET"} ${url.replace(/^\/api/, "")}`;
-    const handler = routes[key];
+    // A route without a query string answers for any query on that path.
+    const handler = routes[key] ?? routes[key.split("?")[0]];
     const reply = typeof handler === "function" ? handler(init) : (handler ?? { status: 404, body: { detail: "Not Found" } });
     const status = reply.status ?? 200;
     return new Response(status === 204 ? null : JSON.stringify(reply.body ?? {}), {
