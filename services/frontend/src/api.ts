@@ -96,6 +96,12 @@ export const auth = {
   register: (email: string, password: string, display_name: string) =>
     request<SessionInfo>("/auth/register", { method: "POST", body: { email, password, display_name } }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
+  updateProfile: (display_name: string) =>
+    request<SessionInfo>("/auth/me", { method: "PATCH", body: { display_name } }),
+  /** Ends every other session; the response carries this browser's new CSRF token. */
+  changePassword: (current_password: string, new_password: string) =>
+    request<SessionInfo>("/auth/password", { method: "POST", body: { current_password, new_password } }),
+  deleteAccount: (password: string) => request<void>("/auth/me", { method: "DELETE", body: { password } }),
 };
 
 export type Kind = "lost" | "found";

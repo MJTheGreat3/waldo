@@ -109,3 +109,9 @@ button.small { padding: 4px 10px; font-size: 14px; }
   .search-row { flex-direction: column; align-items: stretch; gap: 0; }
   .search-row button { margin: 0 0 16px; }
 }
+
+/* Account */
+.account form, .account .danger-zone { border-top: 1px solid #ddd; margin-top: 24px; padding-top: 8px; }
+.account .danger-zone h2 { color: #b3261e; }
+.account [role="status"]:empty { display: none; }
+.notice { padding: 10px 12px; border-radius: 6px; background: #e8f3ec; color: #1d5b33; }

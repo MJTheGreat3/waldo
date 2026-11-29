@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  startTransition,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { ApiError, auth, setCsrfToken, type SessionInfo, type User } from "../api";
 
@@ -11,6 +20,11 @@ type AuthContextValue = AuthState & {
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (displayName: string) => Promise<void>;
+  changePassword: (current: string, next: string) => Promise<void>;
+  /** `leave` runs in the same tick as the sign-out, so the page can navigate away
+   * before a sign-in guard sees the user signed out and redirects to sign in. */
+  deleteAccount: (password: string, leave?: () => void) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -54,6 +68,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!(err instanceof ApiError && err.status === 401)) throw err;
         }
         signedOut();
+      },
+      updateProfile: async (displayName) => signedIn(await auth.updateProfile(displayName)),
+      // The api starts a new session, so the CSRF token changes too.
+      changePassword: async (current, next) => signedIn(await auth.changePassword(current, next)),
+      deleteAccount: async (password, leave) => {
+        await auth.deleteAccount(password);
+        // React Router navigates in a transition; signing out in the same one makes
+        // both land in one render, so no guard sees the signed-out user on this page.
+        startTransition(() => {
+          leave?.();
+          signedOut();
+        });
       },
     }),
     [state, signedIn, signedOut],
