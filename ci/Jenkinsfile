@@ -1,7 +1,8 @@
 // Waldo pipeline.
 // Every branch and PR: secrets scan, Dockerfile lint, unit tests, image build.
-// main only: push to Docker Hub, sign with Cosign, deploy with Ansible and Helm, smoke test.
-// Later phases add: model gate, kyverno, zap.
+// main only: push to Docker Hub, sign with Cosign, deploy with Ansible and Helm, smoke test,
+// ZAP baseline scan. Kyverno checks the signatures when the cluster admits the pods.
+// Later phases add: model gate.
 
 // Services with a Dockerfile under services/<name>.
 // Every Dockerfile has a `test` stage: ruff + pytest for Python, tsc + vitest for the frontend.
@@ -33,6 +34,9 @@ pipeline {
     TRIVY_IMAGE = 'aquasec/trivy:0.76.2'
     SEMGREP_IMAGE = 'semgrep/semgrep:1.185.0'
     SYFT_IMAGE = 'anchore/syft:v1.57.1'
+    ZAP_IMAGE = 'ghcr.io/zaproxy/zaproxy:2.16.1'
+    // The frontend NodePort on the kind node, reached over the kind Docker network.
+    ZAP_TARGET = 'http://waldo-control-plane:30080'
     COSIGN_IMAGE = 'ghcr.io/sigstore/cosign/cosign:v3.1.4'
     // Vulnerability DB cache, shared across builds so each run skips the download.
     TRIVY_CACHE = "${env.HOME}/.cache/trivy"
@@ -359,6 +363,27 @@ pipeline {
           done
           echo "Deployed version ${IMAGE_TAG} not served"; exit 1
         '''
+      }
+    }
+
+    stage('ZAP baseline') {
+      // Passive scan of the deployed site: ZAP spiders it for about a minute and
+      // flags missing security headers, cookie flags and similar. Report-only:
+      // warnings never fail the build, and a scan that cannot run marks the stage
+      // unstable. The HTML and JSON reports are archived with the build.
+      // ZAP runs on the kind network and reaches the frontend NodePort on the
+      // node directly. localhost inside the container is the container itself,
+      // not the site.
+      when { branch 'main' }
+      steps {
+        catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+          sh '''
+            mkdir -p reports
+            chmod a+w reports
+            docker run --rm --network kind -v "$PWD/reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+              zap-baseline.py -t "$ZAP_TARGET" -r zap-baseline.html -J zap-baseline.json -I
+          '''
+        }
       }
     }
   }
