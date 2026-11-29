@@ -257,8 +257,8 @@ pipeline {
                   "$(printf '%s:%s' "$DOCKERHUB_USR" "$DOCKERHUB_PSW" | base64 | tr -d '\n')" \
                   > .cosign-docker/config.json)
                 cosign() {
-                  docker run --rm -e COSIGN_PASSWORD \
-                    -v "$PWD/.cosign-docker/config.json:/root/.docker/config.json:ro" \
+                  docker run --rm -e COSIGN_PASSWORD -e DOCKER_CONFIG=/docker \
+                    -v "$PWD/.cosign-docker/config.json:/docker/config.json:ro" \
                     -v "$COSIGN_KEY_FILE:/cosign.key:ro" \
                     -v "$PWD/deploy/cosign/cosign.pub:/cosign.pub:ro" \
                     -v "$PWD/reports:/reports:ro" \
@@ -266,7 +266,8 @@ pipeline {
                 }
                 flags="--use-signing-config=false --tlog-upload=false --yes"
                 for svc in $SERVICE_NAMES; do
-                  ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$DOCKERHUB_USR/waldo-$svc:$IMAGE_TAG")
+                  ref=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$DOCKERHUB_USR/waldo-$svc:$IMAGE_TAG" \
+                    | grep "^docker.io/$DOCKERHUB_USR/waldo-$svc@\|^$DOCKERHUB_USR/waldo-$svc@" | head -1)
                   echo "== $ref"
                   cosign sign --key /cosign.key $flags "$ref"
                   cosign attest --key /cosign.key $flags --type cyclonedx \
