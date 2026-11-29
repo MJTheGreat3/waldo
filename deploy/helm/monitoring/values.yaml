@@ -10,7 +10,7 @@ prometheus:
     limits: { cpu: 500m, memory: 384Mi }
 
 grafana:
-  image: grafana/grafana:13.0.14
+  image: grafana/grafana:13.0.13
   # Reachable on the Mac at :3000 through the kind port mapping (deploy/kind/kind-config.yaml).
   nodePort: 30300
   resources:
