@@ -98,6 +98,8 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - Grafana is at `http://localhost:3000` on a cluster created with the current `kind-config.yaml`. On an older cluster, which does not have that port mapping, run `kubectl --context kind-waldo -n monitoring port-forward svc/grafana 3000`.
 - The user is `admin`. The password is generated on first install: `kubectl --context kind-waldo -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d`.
 - Prometheus has no public port. Use `kubectl --context kind-waldo -n monitoring port-forward svc/prometheus 9090`, then open the Status > Targets page. Prometheus, kube-state-metrics and the api, matcher and worker pods should all be up.
+- Grafana has two dashboards in the Waldo folder: Waldo application (requests, 5xx ratio, latency, queue depth, worker jobs, matcher inference) and Waldo infrastructure (scrape targets, pod readiness, restarts, replicas).
+- Alerts are rules in Prometheus (Alerts page): ServiceDown, DeploymentUnavailable, HighErrorRate, QueueBacklog, FailedJobs, MatcherModelNotReady and PodRestarting. There is no Alertmanager, so they only show on that page and in Grafana's alert list; nothing sends a notification.
 - Metrics are kept for two days, in a pod volume that is lost when the Prometheus pod is replaced. Reinstalling the monitoring release starts with no history.
 
 ## Troubleshooting
