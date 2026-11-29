@@ -62,3 +62,22 @@ securityContext:
 - name: MATCHER_URL
   value: http://waldo-matcher:8001
 {{- end }}
+
+{{/* Egress rule to CoreDNS; a deny-all egress policy blocks name lookups. */}}
+{{- define "waldo.dnsEgress" }}
+- to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  ports:
+    - { protocol: UDP, port: 53 }
+    - { protocol: TCP, port: 53 }
+{{- end }}
+{{- define "waldo.peer" }}
+- podSelector:
+    matchLabels:
+      app.kubernetes.io/name: waldo-{{ . }}
+{{- end }}
