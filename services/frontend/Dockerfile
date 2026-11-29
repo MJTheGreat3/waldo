@@ -25,6 +25,7 @@ FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
 USER 0
 RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/dist/ /usr/share/nginx/html/
 # nginx-unprivileged already runs as nginx (uid 101); stated so scanners can see it.
 USER 101
