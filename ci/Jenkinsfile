@@ -79,7 +79,8 @@ pipeline {
     stage('Trivy scan') {
       // Filesystem scan of the repo: dependency CVEs, secrets, and
       // misconfigurations in the Dockerfiles and Helm chart.
-      // Report-only for now; becomes blocking once the findings are fixed.
+      // Blocking on HIGH and CRITICAL; the JSON report keeps every severity.
+      // An accepted finding goes in .trivyignore with a reason.
       steps {
         sh '''
           mkdir -p reports "$TRIVY_CACHE"
@@ -88,7 +89,11 @@ pipeline {
               "$TRIVY_IMAGE" fs --scanners vuln,secret,misconfig --no-progress --quiet "$@" /src
           }
           trivy --format json > reports/trivy-fs.json
-          trivy --severity HIGH,CRITICAL --format table | tee reports/trivy-fs.txt
+          rc=0
+          trivy --severity HIGH,CRITICAL --format table --exit-code 1 \
+            > reports/trivy-fs.txt || rc=$?
+          cat reports/trivy-fs.txt
+          exit $rc
         '''
       }
     }
