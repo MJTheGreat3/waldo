@@ -63,7 +63,7 @@ This runs four roles, in order:
 
 - `colima`: installs Colima, Docker and buildx, starts the VM at the size above, makes `colima` the Docker context, and adds a login agent (`com.waldo.colima`) so the VM starts again after a reboot. A running VM is never restarted; if its size differs from the role, the playbook prints a warning and resizing is a manual `colima stop` and rerun.
 - `kind`: installs kind, kubectl and Helm, and creates the `waldo` cluster on the pinned node image if it does not exist. An existing cluster is never recreated, since that would delete its volumes.
-- `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt`, and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
+- `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt` (a build's stages, grouped, are on its Pipeline Overview page from the Pipeline Graph View plugin), and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
 - `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
 
 The playbook is safe to rerun. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
