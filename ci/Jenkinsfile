@@ -118,6 +118,42 @@ pipeline {
       }
     }
 
+    stage('Trivy config scan') {
+      // Misconfigurations in the Helm chart as it is deployed (rendered with the
+      // default values and with the reduced-resource profile) and in the rest of
+      // deploy/. Blocking on HIGH and CRITICAL; the JSON reports keep every severity.
+      // Accepted findings, all below HIGH:
+      //   KSV-0020, KSV-0021 (LOW): the frontend, Postgres, Redis, SeaweedFS and the
+      //     bucket job run as the fixed uid/gid their upstream images ship with.
+      //     Changing them would break ownership of the existing volumes.
+      //   KSV-0125 (MEDIUM): images come from Docker Hub, which Trivy's default list
+      //     of trusted registries does not include. Our own images are
+      //     signature-checked by Kyverno.
+      steps {
+        sh '''
+          mkdir -p reports/rendered "$TRIVY_CACHE"
+          helm template waldo deploy/helm/waldo --namespace waldo \
+            --set image.registry=waldo --set image.tag=ci > reports/rendered/waldo.yaml
+          helm template waldo deploy/helm/waldo --namespace waldo -f deploy/helm/waldo/values-small.yaml \
+            --set image.registry=waldo --set image.tag=ci > reports/rendered/waldo-small.yaml
+          trivy() {
+            docker run --rm -v "$PWD:/src:ro" -v "$TRIVY_CACHE:/root/.cache/trivy" \
+              "$TRIVY_IMAGE" config --quiet "$@"
+          }
+          rc=0
+          trivy --format json /src/reports/rendered > reports/trivy-config-chart.json
+          trivy --severity HIGH,CRITICAL --exit-code 1 /src/reports/rendered \
+            > reports/trivy-config-chart.txt || rc=1
+          # The chart itself is covered by the rendered scan above.
+          trivy --skip-dirs /src/deploy/helm --format json /src/deploy > reports/trivy-config-deploy.json
+          trivy --skip-dirs /src/deploy/helm --severity HIGH,CRITICAL --exit-code 1 /src/deploy \
+            > reports/trivy-config-deploy.txt || rc=1
+          cat reports/trivy-config-chart.txt reports/trivy-config-deploy.txt
+          exit $rc
+        '''
+      }
+    }
+
     stage('Test') {
       steps {
         sh '''

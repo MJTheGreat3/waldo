@@ -21,6 +21,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: waldo-storage
+  namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "storage") | nindent 4 }}
 spec:
   serviceName: waldo-storage
@@ -78,6 +79,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: waldo-storage-bucket
+  namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "storage-bucket") | nindent 4 }}
   annotations:
     helm.sh/hook: post-install,post-upgrade
@@ -107,6 +109,7 @@ spec:
               fi
           {{- include "waldo.containerSecurity" . | nindent 10 }}
           resources:
+            requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 100m, memory: 64Mi }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }

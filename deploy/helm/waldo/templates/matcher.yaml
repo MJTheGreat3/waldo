@@ -14,6 +14,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: waldo-matcher
+  namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "matcher") | nindent 4 }}
 spec:
   replicas: {{ .replicas }}
