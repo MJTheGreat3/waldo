@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 export default function Home() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // A one-off message from the page that sent us here, e.g. after deleting an account.
+  const notice = (location.state as { notice?: string } | null)?.notice;
   const [q, setQ] = useState("");
 
   function search(event: FormEvent<HTMLFormElement>) {
@@ -14,6 +17,11 @@ export default function Home() {
   return (
     <section className="hero">
       <div>
+        {notice && (
+          <p role="status" className="notice">
+            {notice}
+          </p>
+        )}
         <h1>Waldo</h1>
         <p>Lost something? Found something? Let's match them up.</p>
         <p className="actions center">
