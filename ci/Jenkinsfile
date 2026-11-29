@@ -135,9 +135,10 @@ pipeline {
           // Accepted findings, all below HIGH:
           //   KSV-0020, KSV-0021 (LOW): the frontend, Postgres, Redis, SeaweedFS and the
           //     bucket job run as the fixed uid/gid their upstream images ship with.
-          //     Changing them would break ownership of the existing volumes.
-          //   KSV-0125 (MEDIUM): images come from Docker Hub, which Trivy's default list
-          //     of trusted registries does not include. Our own images are
+          //     Changing them would break ownership of the existing volumes. Grafana
+          //     runs as its image's uid 472.
+          //   KSV-0125 (MEDIUM): images come from Docker Hub and registry.k8s.io, which
+          //     Trivy's default list of trusted registries does not include. Our own images are
           //     signature-checked by Kyverno.
           steps {
             sh '''
@@ -146,6 +147,8 @@ pipeline {
                 --set image.registry=waldo --set image.tag=ci > reports/rendered/waldo.yaml
               helm template waldo deploy/helm/waldo --namespace waldo -f deploy/helm/waldo/values-small.yaml \
                 --set image.registry=waldo --set image.tag=ci > reports/rendered/waldo-small.yaml
+              helm template monitoring deploy/helm/monitoring --namespace monitoring \
+                > reports/rendered/monitoring.yaml
               trivy() {
                 docker run --rm -v "$PWD:/src:ro" -v "$TRIVY_CACHE:/root/.cache/trivy" \
                   "$TRIVY_IMAGE" config --quiet "$@"

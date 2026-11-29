@@ -91,6 +91,15 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 2. Jenkins builds, pushes `<dockerhub-user>/waldo-frontend:<sha>`, deploys with Ansible and Helm, and smoke-tests.
 3. `http://localhost:8080` shows the new commit hash in the footer.
 
+## Metrics
+
+`site.yml` installs Prometheus, Grafana and kube-state-metrics in the `monitoring` namespace, after the Waldo release.
+
+- Grafana is at `http://localhost:3000` on a cluster created with the current `kind-config.yaml`. On an older cluster, which does not have that port mapping, run `kubectl --context kind-waldo -n monitoring port-forward svc/grafana 3000`.
+- The user is `admin`. The password is generated on first install: `kubectl --context kind-waldo -n monitoring get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d`.
+- Prometheus has no public port. Use `kubectl --context kind-waldo -n monitoring port-forward svc/prometheus 9090`, then open the Status > Targets page. Prometheus, kube-state-metrics and the api, matcher and worker pods should all be up.
+- Metrics are kept for two days, in a pod volume that is lost when the Prometheus pod is replaced. Reinstalling the monitoring release starts with no history.
+
 ## Troubleshooting
 
 | Symptom | Fix |

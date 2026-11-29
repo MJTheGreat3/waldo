@@ -9,3 +9,9 @@ nodes:
         hostPort: 8080
         listenAddress: "0.0.0.0"
         protocol: TCP
+      # Grafana NodePort, reachable on the Mac at :3000. Only a new cluster picks
+      # this up; on an existing one use kubectl -n monitoring port-forward svc/grafana 3000.
+      - containerPort: 30300
+        hostPort: 3000
+        listenAddress: "0.0.0.0"
+        protocol: TCP
