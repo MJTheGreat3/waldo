@@ -1,11 +1,12 @@
 // Waldo pipeline.
 // Every branch and PR: secrets scan, Dockerfile lint, unit tests, image build.
 // main only: push to Docker Hub, deploy with Ansible and Helm, smoke test.
-// Later phases add: model gate, trivy image, syft, cosign, kyverno, zap.
+// Later phases add: model gate, syft, cosign, kyverno, zap.
 
 // Services with a Dockerfile under services/<name>.
 // python: the Dockerfile has a `test` stage (ruff + pytest).
 // Every image gets services/common (the shared Python package) as the `common` build context.
+// --pull refreshes base images, so a rebuilt base with security fixes is used.
 def SERVICES = [
   [name: 'frontend', python: false],
   [name: 'api',      python: true],
@@ -124,7 +125,7 @@ pipeline {
         '''
         script {
           SERVICES.findAll { it.python }.each { svc ->
-            sh "docker build --target test --build-context common=services/common -t waldo-${svc.name}:test services/${svc.name}"
+            sh "docker build --pull --target test --build-context common=services/common -t waldo-${svc.name}:test services/${svc.name}"
           }
         }
       }
@@ -135,11 +136,33 @@ pipeline {
         script {
           SERVICES.each { svc ->
             sh """
-              docker build \
+              docker build --pull \
                 --build-arg APP_VERSION="\${IMAGE_TAG}" \
                 --build-context common=services/common \
                 -t "\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}" \
                 services/${svc.name}
+            """
+          }
+        }
+      }
+    }
+
+    stage('Trivy image scan') {
+      // Scans each built image for OS and library CVEs. Only findings with a
+      // fix available count: nothing in this repo can fix the rest.
+      // Report-only for now; becomes blocking once the findings are fixed.
+      steps {
+        script {
+          SERVICES.each { svc ->
+            sh """
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                -v "\${TRIVY_CACHE}:/root/.cache/trivy" "\${TRIVY_IMAGE}" image \
+                --scanners vuln --ignore-unfixed --no-progress --quiet --format json \
+                "\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}" > reports/trivy-image-${svc.name}.json
+              docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                -v "\${TRIVY_CACHE}:/root/.cache/trivy" "\${TRIVY_IMAGE}" image \
+                --scanners vuln --ignore-unfixed --no-progress --quiet --severity HIGH,CRITICAL \
+                "\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}" | tee reports/trivy-image-${svc.name}.txt
             """
           }
         }
