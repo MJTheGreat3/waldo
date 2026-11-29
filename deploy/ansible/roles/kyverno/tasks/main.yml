@@ -1,0 +1,30 @@
+---
+- name: List the Kyverno release
+  ansible.builtin.command: >
+    helm list --kube-context {{ kyverno_kube_context }} --namespace {{ kyverno_namespace }}
+    --filter '^{{ kyverno_release }}$' --output json
+  register: kyverno_list
+  changed_when: false
+
+# A rerun at the pinned version does nothing. A different version, a failed
+# release or no release at all goes through helm upgrade --install.
+- name: Work out whether Kyverno needs installing
+  ansible.builtin.set_fact:
+    kyverno_needed: >-
+      {{ (kyverno_list.stdout | from_json | selectattr('chart', 'equalto', 'kyverno-' ~ kyverno_chart_version)
+          | selectattr('status', 'equalto', 'deployed') | list | length) == 0 }}
+
+- name: Add the Kyverno chart repository
+  ansible.builtin.command: helm repo add kyverno {{ kyverno_chart_repo }} --force-update
+  when: kyverno_needed
+  changed_when: false
+
+- name: Install Kyverno
+  ansible.builtin.command: >
+    helm upgrade --install {{ kyverno_release }} kyverno/kyverno
+    --version {{ kyverno_chart_version }}
+    --kube-context {{ kyverno_kube_context }}
+    --namespace {{ kyverno_namespace }} --create-namespace
+    --wait --timeout {{ kyverno_timeout }}
+  when: kyverno_needed
+  changed_when: true

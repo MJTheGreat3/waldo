@@ -1,0 +1,55 @@
+# Only Waldo's own images must be signed with the Cosign key in deploy/cosign/cosign.pub.
+# Postgres, Redis and SeaweedFS are third-party images we can't sign, so they are not matched.
+# Audit: a failure is recorded in the policy report, the pod is still admitted.
+# The signatures have no transparency log entry (the pipeline signs with --tlog-upload=false),
+# so the log checks are off. mutateDigest pins each tag to the digest that was verified.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-waldo-images
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  webhookConfiguration:
+    timeoutSeconds: 15
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: waldo
+  # Pods reference the image without the registry prefix, so list both forms.
+  matchImageReferences:
+    - glob: "docker.io/dheerajmurthy/waldo-*"
+    - glob: "dheerajmurthy/waldo-*"
+  attestors:
+    - name: cosign
+      cosign:
+        key:
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEw+Pdj+yKfas11Yx3B0UeghzSRq0v
+            CkUJnPnVdbGRHcPgAo4BCBKr89VqO3CNcVEadTWWDsqAfieJLKKy48aIgA==
+            -----END PUBLIC KEY-----
+        ctlog:
+          insecureIgnoreTlog: true
+          insecureIgnoreSCT: true
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
+      message: image is not signed with the Waldo Cosign key
+    # The migrate init container runs the api image, so init containers count too.
+    - expression: >-
+        !has(images.initContainers)
+        || images.initContainers.map(image, verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
+      message: init container image is not signed with the Waldo Cosign key
