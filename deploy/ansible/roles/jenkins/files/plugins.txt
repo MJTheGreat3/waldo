@@ -7,5 +7,8 @@ github
 git
 credentials-binding
 pipeline-stage-view
+# Draws the grouped stages in the Jenkinsfile as nested boxes; Stage View flattens them.
+# Pinned: newer releases need Jenkins core 2.589 (we run 2.580.3).
+pipeline-graph-view:1053.v9df19e6ceed2
 timestamper
 ws-cleanup
