@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-rules
+  namespace: {{ .Release.Namespace }}
+data:
+  waldo.yml: |
+    groups:
+      - name: waldo
+        rules:
+          - alert: ServiceDown
+            expr: up{job="waldo"} == 0
+            for: 1m
+            labels: { severity: critical }
+            annotations:
+              summary: "{{ "{{ $labels.service }}" }} pod {{ "{{ $labels.pod }}" }} cannot be scraped"
+              description: "Prometheus could not scrape the pod's /metrics for a minute."
+          - alert: DeploymentUnavailable
+            expr: kube_deployment_status_replicas_available{namespace="{{ .Values.waldoNamespace }}"} == 0
+            for: 1m
+            labels: { severity: critical }
+            annotations:
+              summary: "{{ "{{ $labels.deployment }}" }} has no available replicas"
+              description: "No pod of the deployment is ready."
+          - alert: HighErrorRate
+            expr: |
+              sum(rate(http_requests_total{job="waldo",service="api",status=~"5..",route!~"/health.*|/metrics"}[5m]))
+                / sum(rate(http_requests_total{job="waldo",service="api",route!~"/health.*|/metrics"}[5m])) > 0.05
+            for: 5m
+            labels: { severity: warning }
+            annotations:
+              summary: "More than 5% of api requests return 5xx"
+              description: "Health and metrics calls are left out of the ratio."
+          - alert: QueueBacklog
+            expr: sum by (queue) (worker_queue_depth{job="waldo"}) > 50
+            for: 5m
+            labels: { severity: warning }
+            annotations:
+              summary: "Queue {{ "{{ $labels.queue }}" }} has {{ "{{ $value }}" }} jobs waiting"
+              description: "The worker is not keeping up, or it is down."
+          - alert: FailedJobs
+            expr: sum by (queue) (worker_failed_jobs{job="waldo"}) > 0
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+              summary: "Queue {{ "{{ $labels.queue }}" }} has failed jobs"
+              description: "Jobs sit in the failed registry until someone clears them."
+          - alert: MatcherModelNotReady
+            expr: min(matcher_model_ready{job="waldo"}) == 0
+            for: 2m
+            labels: { severity: warning }
+            annotations:
+              summary: "The matcher has no model loaded"
+              description: "Matching requests will fail until the model is ready."
+          - alert: PodRestarting
+            expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Values.waldoNamespace }}"}[15m]) > 2
+            labels: { severity: warning }
+            annotations:
+              summary: "{{ "{{ $labels.pod }}" }} restarted more than twice in 15 minutes"
+              description: "Check kubectl logs --previous and the pod's last state."
