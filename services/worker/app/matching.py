@@ -145,10 +145,14 @@ ON CONFLICT (lost_listing_id, found_listing_id) DO UPDATE SET
   updated_at = now()
 """
 
-# Pairs with this listing whose other side is not in the list just kept.
+# Pairs with this listing whose other side is not in the list just kept. A pair
+# an owner gave feedback on stays: the verdicts are the labels for tuning (ADR-007).
+_KEEP = "NOT EXISTS (SELECT 1 FROM match_feedback f WHERE f.match_id = matches.id)"
 STALE = {
-    "lost": "DELETE FROM matches WHERE lost_listing_id = %s AND NOT (found_listing_id = ANY(%s))",
-    "found": "DELETE FROM matches WHERE found_listing_id = %s AND NOT (lost_listing_id = ANY(%s))",
+    "lost": "DELETE FROM matches WHERE lost_listing_id = %s"
+    " AND NOT (found_listing_id = ANY(%s)) AND " + _KEEP,
+    "found": "DELETE FROM matches WHERE found_listing_id = %s"
+    " AND NOT (lost_listing_id = ANY(%s)) AND " + _KEEP,
 }
 
 

@@ -190,6 +190,25 @@ def test_a_changed_photo_removes_the_match(db):
     assert db.matches(lost) == []
 
 
+def test_a_match_with_feedback_is_kept_when_it_no_longer_qualifies(db):
+    alice, bob = db.user(), db.user()
+    lost = db.listing(alice, "lost", [UMBRELLA])
+    found = db.listing(bob, "found", [UMBRELLA_AGAIN])
+    db.run(found)
+    db.run(lost)
+    [(match_id,)] = db.sql("SELECT id FROM matches WHERE lost_listing_id = %s", lost)
+    db.sql(
+        "INSERT INTO match_feedback (match_id, user_id, verdict) VALUES (%s, %s, 'confirmed')"
+        " RETURNING match_id",
+        match_id,
+        alice,
+    )
+    db.sql("DELETE FROM listing_photos WHERE listing_id = %s RETURNING id", found)
+    db.photo(found, SOMETHING_ELSE)
+    assert db.run(found)["removed"] == 0
+    assert len(db.matches(lost)) == 1
+
+
 def test_a_changed_category_lowers_the_band(db):
     alice, bob = db.user(), db.user()
     lost = db.listing(alice, "lost", [UMBRELLA])
