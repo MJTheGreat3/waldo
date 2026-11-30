@@ -15,6 +15,7 @@ from app import main
 from app.settings import Settings
 from tests.fakes import (
     InMemoryListings,
+    InMemoryMatches,
     InMemoryPhotos,
     InMemoryStore,
     InMemoryUsers,
@@ -43,10 +44,12 @@ class Backend:
     store: InMemoryStore = field(default_factory=InMemoryStore)
     redis: FakeAsyncRedis = field(default_factory=FakeAsyncRedis)
     matching: RecordingMatchQueue = field(default_factory=RecordingMatchQueue)
+    matches: InMemoryMatches = field(init=False)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
     def __post_init__(self):
         self.photos.listings = self.listings
+        self.matches = InMemoryMatches(self.listings)
         self.users.on_delete.append(self._cascade)
 
     def _cascade(self, user_id):
@@ -91,6 +94,9 @@ class Browser:
 
     def patch(self, path, json):
         return self.client.patch(path, json=json, headers=self._headers)
+
+    def put(self, path, json):
+        return self.client.put(path, json=json, headers=self._headers)
 
     def delete(self, path, json=None):
         return self.client.request("DELETE", path, json=json, headers=self._headers)

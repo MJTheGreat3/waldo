@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 
 from app.accounts.repository import EmailTaken
 from app.listings.repository import MAX_WORDS, WORD
-from app.models import Listing, ListingEvent, ListingPhoto, User
+from app.matches.repository import OwnerMatch
+from app.models import Listing, ListingEvent, ListingPhoto, Match, User
 from app.photos.repository import TooManyPhotos
 from app.photos.storage import StorageError
 
@@ -206,3 +207,48 @@ class RecordingMatchQueue:
 
     async def listing_changed(self, listing_id: uuid.UUID) -> None:
         self.queued.append(listing_id)
+
+
+class InMemoryMatches:
+    """The SQL rules: owners only, both listings active, best score first."""
+
+    def __init__(self, listings: InMemoryListings):
+        self.listings = listings
+        self.matches: dict[uuid.UUID, Match] = {}
+        self.feedback: dict[tuple[uuid.UUID, uuid.UUID], str] = {}
+
+    def add(self, lost_id, found_id, band="high", score=0.8, visual=0.9):
+        now = datetime.now(UTC)
+        match = Match(
+            id=uuid.uuid4(), lost_listing_id=lost_id, found_listing_id=found_id,
+            visual_score=visual, category_score=1.0, area_score=0.5, time_score=1.0,
+            score=score, band=band, model_version="test-1", created_at=now, updated_at=now,
+        )
+        self.matches[match.id] = match
+        return match
+
+    def _rows(self, owner_id):
+        rows = []
+        for m in self.matches.values():
+            lost = self.listings.listings.get(m.lost_listing_id)
+            found = self.listings.listings.get(m.found_listing_id)
+            if not lost or not found or lost.status != "active" or found.status != "active":
+                continue
+            verdict = self.feedback.get((m.id, owner_id))
+            if lost.owner_id == owner_id:
+                rows.append(OwnerMatch(m, lost, found, verdict))
+            elif found.owner_id == owner_id:
+                rows.append(OwnerMatch(m, found, lost, verdict))
+        return sorted(rows, key=lambda r: (-r.match.score, str(r.match.id)))
+
+    async def for_owner(self, owner_id, listing_id=None):
+        return [r for r in self._rows(owner_id) if listing_id is None or r.mine.id == listing_id]
+
+    async def get_for_owner(self, match_id, owner_id):
+        return next((r for r in self._rows(owner_id) if r.match.id == match_id), None)
+
+    async def set_feedback(self, match_id, user_id, verdict):
+        self.feedback[(match_id, user_id)] = verdict
+
+    async def clear_feedback(self, match_id, user_id):
+        self.feedback.pop((match_id, user_id), None)

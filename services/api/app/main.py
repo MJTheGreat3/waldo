@@ -14,6 +14,7 @@ from waldo_common.logs import setup_logging
 from app.accounts.routes import router as accounts_router
 from app.deps import dependency_checks
 from app.listings.routes import router as listings_router
+from app.matches.routes import router as matches_router
 from app.photos.routes import router as photos_router
 
 SERVICE = "api"
@@ -42,6 +43,7 @@ instrument(app, quiet=("/health", "/metrics"))
 app.include_router(accounts_router)
 app.include_router(listings_router)
 app.include_router(photos_router)
+app.include_router(matches_router)
 
 
 @app.get("/health/live")
