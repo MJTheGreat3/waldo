@@ -56,6 +56,12 @@ def test_the_served_model_passes_the_gate(real_report):
     assert real_report["model"]["name"] == "dinov2-small"
 
 
+def test_the_int8_canary_model_passes_the_gate_too():
+    report = evaluate(Path(DEFAULT_DIR).parent / "dinov2-small-int8", HERE / "data")
+    assert report["model"] == {"name": "dinov2-small-int8", "version": "1.1.0"}
+    assert check(report, json.loads(GATE.read_text())) == []
+
+
 def test_a_colour_only_model_fails_the_gate(tmp_path):
     report = evaluate(colour_only_model(tmp_path), HERE / "data")
     failures = check(report, json.loads(GATE.read_text()))
