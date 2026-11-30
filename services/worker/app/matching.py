@@ -143,6 +143,15 @@ ON CONFLICT (lost_listing_id, found_listing_id) DO UPDATE SET
   area_score = EXCLUDED.area_score, time_score = EXCLUDED.time_score,
   score = EXCLUDED.score, band = EXCLUDED.band, model_version = EXCLUDED.model_version,
   updated_at = now()
+RETURNING id
+"""
+
+# Both owners hear about a match the first time it is high (FR-017). The unique key
+# (user, kind, match) makes a rerun, a retry or a later rescore a no-op.
+NOTIFY = """
+INSERT INTO notifications (user_id, kind, listing_id, match_id)
+SELECT owner_id, 'strong_match', id, %(match)s FROM listings WHERE id IN (%(lost)s, %(found)s)
+ON CONFLICT (user_id, kind, match_id) DO NOTHING
 """
 
 # Pairs with this listing whose other side is not in the list just kept. A pair
@@ -229,12 +238,17 @@ def match_listing(listing_id: str, deps: Deps | None = None) -> dict:
         best = sorted(kept.items(), key=lambda item: item[1].score, reverse=True)
         best = best[: config.max_matches]
 
+        notified = 0
         for cand_id, s in best:
             lost_id, found_id = (listing_id, cand_id) if kind == "lost" else (cand_id, listing_id)
-            conn.execute(
+            (match_id,) = conn.execute(
                 UPSERT,
                 (lost_id, found_id, s.visual, s.category, s.area, s.time, s.score, s.band, model),
-            )
+            ).fetchone()
+            if s.band == "high":
+                notified += conn.execute(
+                    NOTIFY, {"match": match_id, "lost": lost_id, "found": found_id}
+                ).rowcount
         # Pairs with this listing that no longer qualify: its photos, dates, area or
         # category changed, or the model did.
         removed = conn.execute(
@@ -249,6 +263,7 @@ def match_listing(listing_id: str, deps: Deps | None = None) -> dict:
         "matches": len(best),
         "removed": removed,
         "high": sum(1 for _, s in best if s.band == "high"),
+        "notified": notified,
     }
     log.info("listing matched", extra=result)
     return result
