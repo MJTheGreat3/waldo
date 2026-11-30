@@ -69,6 +69,11 @@ cleanup() {
   for r in statefulset/waldo-postgres statefulset/waldo-storage deployment/waldo-matcher deployment/waldo-worker; do
     wait_for 240 "$r" "ready $r" || true
   done
+  # Deleting the account through the api removes the photo files too. The SQL delete is the
+  # fallback: it cleans the rows but leaves any photo files in storage.
+  if signin >/dev/null 2>&1; then
+    call DELETE /auth/me -H 'Content-Type: application/json' -d "{\"password\":\"$PASSWORD\"}" >/dev/null
+  fi
   [ -n "$(sql 'select 1')" ] && sql "delete from users where email like 'failure-injection-%'" >/dev/null
   rm -rf "$WORK"
 }
@@ -77,14 +82,14 @@ trap cleanup EXIT
 signup() {
   code=$(curl -s -o "$WORK/body" -w '%{http_code}' -c "$WORK/jar" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$EMAIL\",\"display_name\":\"Failure Injection\",\"password\":\"$PASSWORD\"}" \
-    "$BASE/api/register")
+    "$BASE/api/auth/register")
   CSRF=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' "$WORK/body")
   [ "$code" = 201 ] && [ -n "$CSRF" ]
 }
 
 signin() {
   code=$(curl -s -o "$WORK/body" -w '%{http_code}' -c "$WORK/jar" -H 'Content-Type: application/json' \
-    -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" "$BASE/api/login")
+    -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" "$BASE/api/auth/login")
   CSRF=$(sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' "$WORK/body")
   [ "$code" = 200 ] && [ -n "$CSRF" ]
 }
@@ -232,7 +237,7 @@ for s in $wanted; do
   "scenario_$s" || bad "scenario $s stopped early"
   # A restart of the database ends the session store's sessions only if Redis restarted,
   # but sign in again if a call says otherwise.
-  [ "$(call GET /me)" = 200 ] || signin || true
+  [ "$(call GET /auth/me)" = 200 ] || signin || true
 done
 
 say ""
