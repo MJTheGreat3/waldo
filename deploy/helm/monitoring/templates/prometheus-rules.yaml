@@ -46,7 +46,8 @@ data:
               summary: "Queue {{ "{{ $labels.queue }}" }} has failed jobs"
               description: "Jobs sit in the failed registry until someone clears them."
           - alert: MatcherModelNotReady
-            expr: min(matcher_model_ready{job="waldo"}) == 0
+            # The stable matcher only; the canary (ADR-011) shows on the dashboard.
+            expr: min(matcher_model_ready{job="waldo",service="matcher"}) == 0
             for: 2m
             labels: { severity: warning }
             annotations:

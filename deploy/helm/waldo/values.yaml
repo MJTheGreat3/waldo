@@ -65,6 +65,23 @@ matcher:
     limits:
       cpu: "1"
       memory: 512Mi
+  # The model this matcher serves: a directory in the image with its manifest (ADR-011).
+  modelDir: /models/dinov2-small
+  # A second matcher serving a candidate model as a shadow canary (ADR-011). The worker sends
+  # `share` of its embeds to it as well, times and compares the answer, and never stores it.
+  # Promote: set modelDir above to the candidate's and turn this off. Roll back: turn it off.
+  canary:
+    enabled: true
+    modelDir: /models/dinov2-small-int8
+    share: 0.5
+    # The int8 model uses about 126 MiB once loaded.
+    resources:
+      requests:
+        cpu: 50m
+        memory: 160Mi
+      limits:
+        cpu: "1"
+        memory: 384Mi
 
 frontend:
   replicas: 1

@@ -8,6 +8,7 @@ are written with upserts. The api owns the schema (migration 0006).
 import json
 import logging
 import os
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -18,6 +19,7 @@ import boto3
 import psycopg
 from botocore.config import Config as BotoConfig
 
+from app.canary import SECONDS, Shadow
 from app.scoring import Config, Side, score
 
 log = logging.getLogger("waldo.worker.matching")
@@ -84,6 +86,8 @@ class Deps:
     matcher: Matcher
     store: PhotoStore
     config: Config
+    # A canary matcher that gets a share of the embeds as shadow calls (ADR-011), or None.
+    shadow: Shadow | None = None
 
 
 @lru_cache
@@ -94,6 +98,11 @@ def default_deps() -> Deps:
         matcher=Matcher(os.getenv("MATCHER_URL", "http://localhost:8001")),
         store=PhotoStore(),
         config=Config.from_env(),
+        shadow=(
+            Shadow(Matcher(os.environ["MATCHER_CANARY_URL"]),
+                   float(os.getenv("MATCHER_CANARY_SHARE", "0.25")))
+            if os.getenv("MATCHER_CANARY_URL") else None
+        ),
     )
 
 
@@ -189,7 +198,12 @@ def _window(kind: str, me: Side, config: Config) -> dict:
 def _embed_missing(conn, deps: Deps, listing_id, model: str) -> int:
     missing = [row[0] for row in conn.execute(MISSING_EMBEDDINGS, (listing_id, model))]
     for photo_id in missing:
-        version, vector = deps.matcher.embed(deps.store.full(photo_id))
+        jpeg = deps.store.full(photo_id)
+        started = time.perf_counter()
+        version, vector = deps.matcher.embed(jpeg)
+        SECONDS.labels("stable").observe(time.perf_counter() - started)
+        if deps.shadow:
+            deps.shadow.compare(jpeg, vector)
         if version != model:
             # The matcher was replaced mid-job; the retry starts again on the new model.
             raise MatcherUnavailable(f"model changed from {model} to {version}")

@@ -154,6 +154,21 @@ tests/load/live-patch.sh        # RATE, DURATION and START_AFTER (seconds) can b
 - What makes it hold: `maxUnavailable: 0`, readiness probes, and a `preStop` sleep of `shutdownDelaySeconds` (5) on the api, matcher and frontend. The sleep keeps a stopping pod serving while the Service takes it out of its endpoints. Without it a rollout drops the few requests that were already on their way.
 - Only stateless pods are restarted. Postgres, Redis and SeaweedFS are single replicas, and restarting them means downtime, which is the failure-injection test.
 
+## Matcher canary
+
+A shadow canary runs a candidate model beside the served one (ADR-011). Today the candidate is `dinov2-small-int8` 1.1.0, the int8 export of the served `dinov2-small` 1.0.0, which scores the same on the evaluation set at about half the time per image.
+
+- **What it is.** `waldo-matcher-canary`: one pod with its own Service, serving `matcher.canary.modelDir`. Only the worker reaches it, through the `matcher-canary` NetworkPolicy. For `matcher.canary.share` of the photos it embeds (0.5 by default), the worker also sends the photo to the canary, times the answer and compares it with the stable embedding, then throws it away. Nothing the canary returns is stored, and a canary failure never fails a job. The small profile turns it off.
+- **Where to look.** On the Grafana "Waldo application" dashboard:
+  - "Matcher inference time" and "Matcher inference errors" show both models by version.
+  - "Canary shadow embeds" shows ok, busy (it shed load) and error.
+  - "Embed time from the worker" compares the two from the caller's side.
+  - "Canary agreement with stable" is the cosine between the two embeddings of the same photo. For int8 against fp32 it should stay near 1.
+- **It only sees traffic when photos are embedded,** which happens when listings with new photos are published or matched. Publishing a few listings with photos is enough to fill the panels.
+- **Promote.** Quality is already decided offline, because every model in the image passes the evaluation gate in the matcher's test stage. When the canary's latency, errors and agreement look right, set `matcher.modelDir` to the candidate's directory and `matcher.canary.enabled: false` in `values.yaml`, through a PR. The worker then embeds photos for the new model version as listings are matched again (ADR-007).
+- **Roll back.** Set `matcher.canary.enabled: false`. Nothing the canary produced was stored, so there is nothing to clean up.
+- **A new candidate.** Add its weights as a layer and a manifest in the matcher image (as `model-int8` in the Dockerfile), let the gate score it, then point `matcher.canary.modelDir` at it.
+
 ## Failure injection
 
 `tests/failure/inject.sh` runs the failure scenarios of SRS section 11 on the running cluster. It breaks one thing at a time, checks what a user sees and what the system does, restores it, and checks that it recovers by itself. Run it on the server Mac from the repo root.

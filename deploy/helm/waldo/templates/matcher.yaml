@@ -31,37 +31,7 @@ spec:
     spec:
       {{- include "waldo.appPodSecurity" . | nindent 6 }}
       containers:
-        - name: matcher
-          image: {{ include "waldo.image" (dict "root" $ "name" "matcher") }}
-          imagePullPolicy: {{ $.Values.image.pullPolicy }}
-          env:
-            {{- include "waldo.commonEnv" $ | nindent 12 }}
-          ports:
-            - containerPort: 8001
-          # Readiness waits for the model; liveness only checks the process.
-          # The model and its version are baked into the image (model/manifest.json).
-          # A matcher at its CPU limit answers probes slowly. Unready, the HPA stops counting
-          # it and the ReplicaSet removes it first on a scale-down; failing liveness would
-          # restart it. So both tolerate 30 s of slow answers (timeout 5 s x 6) before acting,
-          # and the matcher sheds excess load itself (INFERENCE_QUEUE, app/admission.py).
-          readinessProbe:
-            httpGet: { path: /ready, port: 8001 }
-            periodSeconds: 5
-            timeoutSeconds: 5
-            failureThreshold: 6
-          lifecycle:
-            preStop:
-              sleep: { seconds: {{ $.Values.shutdownDelaySeconds }} }
-          livenessProbe:
-            httpGet: { path: /health, port: 8001 }
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            timeoutSeconds: 5
-            failureThreshold: 6
-          {{- include "waldo.appContainerSecurity" . | nindent 10 }}
-          resources: {{- toYaml .resources | nindent 12 }}
-          volumeMounts:
-            - { name: tmp, mountPath: /tmp }
+        {{- include "waldo.matcherContainer" (dict "root" $ "matcher" . "modelDir" .modelDir) | nindent 8 }}
       volumes:
         - { name: tmp, emptyDir: {} }
 {{- end }}

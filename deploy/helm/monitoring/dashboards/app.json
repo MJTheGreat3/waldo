@@ -309,8 +309,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.50, sum by (le) (rate(matcher_inference_duration_seconds_bucket{job=\"waldo\"}[5m])))",
-          "legendFormat": "p50",
+          "expr": "histogram_quantile(0.50, sum by (le, model_version) (rate(matcher_inference_duration_seconds_bucket{job=\"waldo\"}[5m])))",
+          "legendFormat": "{{model_version}} p50",
           "refId": "A"
         },
         {
@@ -318,8 +318,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(matcher_inference_duration_seconds_bucket{job=\"waldo\"}[5m])))",
-          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le, model_version) (rate(matcher_inference_duration_seconds_bucket{job=\"waldo\"}[5m])))",
+          "legendFormat": "{{model_version}} p95",
           "refId": "B"
         }
       ],
@@ -338,7 +338,7 @@
           "mode": "multi"
         }
       },
-      "description": "Empty until the matcher serves a real model (P3)."
+      "description": "Inference time inside the matcher, by model version: the stable matcher and the canary (ADR-011) side by side."
     },
     {
       "id": 8,
@@ -360,8 +360,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (reason) (rate(matcher_inference_errors_total{job=\"waldo\"}[5m]))",
-          "legendFormat": "{{reason}}",
+          "expr": "sum by (model_version, reason) (rate(matcher_inference_errors_total{job=\"waldo\"}[5m]))",
+          "legendFormat": "{{model_version}} {{reason}}",
           "refId": "A"
         }
       ],
@@ -401,8 +401,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min(matcher_model_ready{job=\"waldo\"})",
-          "legendFormat": "",
+          "expr": "min by (service) (matcher_model_ready{job=\"waldo\"})",
+          "legendFormat": "{{service}}",
           "refId": "A"
         }
       ],
@@ -446,6 +446,141 @@
           ]
         }
       }
+    },
+    {
+      "id": 10,
+      "title": "Canary shadow embeds",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (result) (rate(worker_canary_embeds_total{job=\"waldo\"}[5m]))",
+          "legendFormat": "{{result}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Embeds the worker also sent to the canary matcher (ADR-011): ok, busy (it shed load with 503) or error. Nothing the canary returns is stored."
+    },
+    {
+      "id": 11,
+      "title": "Embed time from the worker, p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, track) (rate(worker_embed_seconds_bucket{job=\"waldo\"}[15m])))",
+          "legendFormat": "{{track}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "One /embed call as the worker sees it, network included: the stable matcher and the canary."
+    },
+    {
+      "id": 12,
+      "title": "Canary agreement with stable",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(worker_canary_agreement_bucket{job=\"waldo\"}[1h])))",
+          "legendFormat": "median",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.05, sum by (le) (rate(worker_canary_agreement_bucket{job=\"waldo\"}[1h])))",
+          "legendFormat": "worst 5%",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "description": "Cosine between the stable and the canary embedding of the same photo. Near 1.0 means the candidate sees photos the way the served model does."
     }
   ],
   "templating": {
