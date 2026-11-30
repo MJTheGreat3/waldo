@@ -7,6 +7,7 @@ import { formError } from "../auth/errors";
 import { formatDate, formatRange } from "../listings/dates";
 import { categoryLabel, EDITABLE } from "../listings/labels";
 import LoadProblem from "../listings/LoadProblem";
+import { MatchesProblem, MatchList, useMatches } from "../listings/MatchCard";
 import PhotoGallery from "../listings/PhotoGallery";
 import PhotoManager from "../listings/PhotoManager";
 import { RejectedList } from "../listings/PhotoPicker";
@@ -96,6 +97,29 @@ function OwnerActions({ listing, onChange, onDone }: ActionsProps) {
   );
 }
 
+/** The owner's view of what this listing may be. Matching runs only on active listings. */
+function ListingMatches({ listingId }: { listingId: string }) {
+  const state = useMatches(listingId);
+  return (
+    <section className="listing-matches" aria-labelledby="matches-title">
+      <h2 id="matches-title">Possible matches</h2>
+      {state.status === "loading" && <p role="status">Loading…</p>}
+      {state.status === "error" && <MatchesProblem />}
+      {state.status === "ready" &&
+        (state.items.length ? (
+          <>
+            <p className="hint">Suggestions, not certainties. Look at each one and say whether it is the item.</p>
+            <MatchList items={state.items} />
+          </>
+        ) : (
+          <p className="hint">
+            No matches yet. Waldo looks again whenever this listing or a new one changes, so check back later.
+          </p>
+        ))}
+    </section>
+  );
+}
+
 export default function ListingDetail() {
   const { id = "" } = useParams();
   const location = useLocation();
@@ -148,6 +172,7 @@ export default function ListingDetail() {
       </dl>
       <h2>Description</h2>
       <p className="description">{listing.description}</p>
+      {listing.is_owner && listing.status === "active" && <ListingMatches listingId={listing.id} />}
       {listing.is_owner && EDITABLE.has(listing.status) && <PhotoManager listing={listing} onChange={setListing} />}
     </article>
   );
