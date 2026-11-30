@@ -125,6 +125,21 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - With an HPA on, the Deployment has no `replicas` field, so `helm upgrade` leaves the count the HPA chose. `api.replicas` and `matcher.replicas` only matter when `autoscaling.enabled` is false.
 - Extra pods cost memory. At the maximum, at the usage measured on the server, the matcher adds about 0.4 GiB (two more pods at about 200 MiB) and the api about 0.25 GiB (three more at about 83 MiB).
 
+### Load test
+
+`tests/load/run.sh` drives load with k6 (image `grafana/k6:2.4.0`, published 2026-11-12) and records how the HPAs react. Run it on the server Mac, from the repo root.
+
+```
+tests/load/run.sh               # the api, through the frontend: public listing search
+MATCHER=1 tests/load/run.sh     # the matcher's /embed as well, through a port-forward
+```
+
+- The ramp is 1 minute to a quarter of `PEAK_VUS` (default 40), 2 minutes to the peak, `HOLD` (default 3m) at the peak, then 30 seconds down. The matcher scenario uses an eighth of the clients, since one `/embed` call takes about 200 ms of a core.
+- Pass criteria are the k6 thresholds, which come from NFR-001: the 95th percentile of the search under 2 seconds and under 1% failed requests. k6 exits non-zero if one fails.
+- After the load stops the script waits up to `COOLDOWN` seconds (default 420) for every HPA to return to its minimum, then prints the HPA rows it sampled every 10 seconds. Both files are in `reports/load/`: `k6.txt` and `hpa.txt`.
+- The exit for the autoscaling step is in `hpa.txt`: REPLICAS goes above MINPODS during the hold and is back at MINPODS by the end.
+- The search runs against whatever data is in the database. An empty database makes the search cheap, so seed listings first for a meaningful latency number.
+
 ## Vault
 
 The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.
