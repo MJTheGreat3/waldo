@@ -122,8 +122,10 @@ The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colim
 - First run: it initialises Vault with one key share and saves the unseal key and root token in `~/.vault-secrets/init.json` (mode 600). Anyone who can read that file owns Vault, so it is never copied off this Mac.
 - The key-value store `waldo` holds `ci/dockerhub`, `ci/github` and `ci/cosign`. They are written from the same `~/.waldo-secrets.yml` as the Jenkins secrets, whenever that file is passed.
 - Two AppRoles log in: `jenkins` can read all of `waldo/ci/*`, and `ansible` can read only `waldo/ci/dockerhub`. Their role ids and secret ids are in `~/.vault-secrets/<role>-role-id` and `<role>-secret-id`. To rotate a secret id, delete its file and rerun the playbook.
-- After a reboot or a restart of the container Vault is sealed. Rerun `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault`, which unseals it. Until then Jenkins cannot read secrets.
+- Jenkins and Ansible read from it: the pipeline gets the Docker Hub and Cosign secrets, and the deploy gets the Docker Hub token for Kyverno. Only the GitHub login is still a file in `~/.jenkins-secrets`.
+- After a reboot or a restart of the container Vault is sealed. Rerun `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault`, which unseals it. Until then every build fails in its first stage.
 - Check it: `curl -s http://127.0.0.1:8200/v1/sys/health` shows `"sealed":false`.
+- First rollout on a server that still has the old secret files: run `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault` first, which writes the secrets and the AppRole files. Then run the `jenkins` role, which installs the plugin and the Vault credential and restarts Jenkins. Only then merge the pipeline change, and watch the first `main` build through Push, Sign and Deploy.
 
 ## Troubleshooting
 

@@ -28,8 +28,8 @@ pipeline {
   }
 
   environment {
-    // Jenkins credential id "dockerhub": username + access token
-    DOCKERHUB = credentials('dockerhub')
+    // Docker Hub and Cosign secrets come from Vault (ADR-010). DOCKERHUB_USR is set by the
+    // first stage; the token and the Cosign key are read only in the stages that use them.
     IMAGE_TAG = "${env.GIT_COMMIT?.take(8)}"
     PATH = "/opt/homebrew/bin:/usr/local/bin:${env.PATH}"
     GITLEAKS_IMAGE = 'zricethezav/gitleaks:v8.30.1'
@@ -46,6 +46,16 @@ pipeline {
   }
 
   stages {
+    // The Docker Hub user name is not a secret, but it lives in Vault with the token.
+    stage('Vault') {
+      steps {
+        withVault(vaultSecrets: [[path: 'waldo/ci/dockerhub', engineVersion: 2,
+                                  secretValues: [[envVar: 'VAULT_DOCKERHUB_USER', vaultKey: 'username']]]]) {
+          script { env.DOCKERHUB_USR = env.VAULT_DOCKERHUB_USER }
+        }
+      }
+    }
+
     // Secrets, lint, SAST, dependency and config scans. Every branch and PR.
     stage('Static checks') {
       stages {
@@ -321,10 +331,13 @@ pipeline {
       stages {
         stage('Push to Docker Hub') {
           steps {
-            sh 'echo "${DOCKERHUB_PSW}" | docker login -u "${DOCKERHUB_USR}" --password-stdin'
-            script {
-              SERVICES.each { svc ->
-                sh "docker push \"\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}\""
+            withVault(vaultSecrets: [[path: 'waldo/ci/dockerhub', engineVersion: 2,
+                                      secretValues: [[envVar: 'DOCKERHUB_PSW', vaultKey: 'token']]]]) {
+              sh 'echo "${DOCKERHUB_PSW}" | docker login -u "${DOCKERHUB_USR}" --password-stdin'
+              script {
+                SERVICES.each { svc ->
+                  sh "docker push \"\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}\""
+                }
               }
             }
           }
@@ -339,23 +352,27 @@ pipeline {
           // Cosign runs in a container, which can't read the macOS keychain where
           // Jenkins's own Docker login lives, so Docker Hub login goes in a
           // temporary config.json that is deleted afterwards.
-          environment {
-            COSIGN_PASSWORD = credentials('cosign-password')
-          }
           steps {
-            withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_FILE')]) {
+            withVault(vaultSecrets: [
+              [path: 'waldo/ci/dockerhub', engineVersion: 2,
+               secretValues: [[envVar: 'DOCKERHUB_PSW', vaultKey: 'token']]],
+              [path: 'waldo/ci/cosign', engineVersion: 2,
+               secretValues: [[envVar: 'COSIGN_PASSWORD', vaultKey: 'password'],
+                              [envVar: 'COSIGN_KEY_PEM', vaultKey: 'key']]]
+            ]) {
               script {
                 withEnv(["SERVICE_NAMES=${SERVICES.collect { it.name }.join(' ')}"]) {
                   sh '''
                     set +x
                     mkdir -p .cosign-docker
+                    (umask 077; printf '%s\n' "$COSIGN_KEY_PEM" > .cosign-docker/cosign.key)
                     (umask 077; printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' \
                       "$(printf '%s:%s' "$DOCKERHUB_USR" "$DOCKERHUB_PSW" | base64 | tr -d '\n')" \
                       > .cosign-docker/config.json)
                     cosign() {
                       docker run --rm -e COSIGN_PASSWORD -e DOCKER_CONFIG=/docker \
                         -v "$PWD/.cosign-docker/config.json:/docker/config.json:ro" \
-                        -v "$COSIGN_KEY_FILE:/cosign.key:ro" \
+                        -v "$PWD/.cosign-docker/cosign.key:/cosign.key:ro" \
                         -v "$PWD/deploy/cosign/cosign.pub:/cosign.pub:ro" \
                         -v "$PWD/reports:/reports:ro" \
                         "$COSIGN_IMAGE" "$@"
@@ -387,6 +404,7 @@ pipeline {
       when { branch 'main' }
       stages {
         stage('Deploy') {
+          // Ansible reads the Docker Hub token from Vault with its own AppRole.
           steps {
             sh '''
               cd deploy/ansible

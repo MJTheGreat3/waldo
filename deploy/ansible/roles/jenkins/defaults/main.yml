@@ -24,9 +24,14 @@ jenkins_url: "http://localhost:{{ jenkins_port }}/"
 github_owner: MJTheGreat3
 github_repo: waldo
 
+# Docker Hub and Cosign secrets are read from Vault by the pipeline (ADR-010). Jenkins logs in
+# with the `jenkins` AppRole, whose files the vault role writes.
+jenkins_vault_addr: http://127.0.0.1:8200
+vault_secrets_dir: "{{ jenkins_user_home }}/.vault-secrets"
+
 # Secrets come from a vars file kept outside git:
 #   ansible-playbook provision.yml -e @~/.waldo-secrets.yml
-# Keys: DOCKERHUB_USER, DOCKERHUB_TOKEN, GITHUB_USER, GITHUB_TOKEN,
-# COSIGN_KEY (the private key file's contents), COSIGN_PASSWORD.
+# Keys: GITHUB_USER and GITHUB_TOKEN still become files for Jenkins's own GitHub login. The
+# Docker Hub and Cosign keys are for the vault role, which writes them to Vault.
 # Missing keys leave the file on the server untouched.
 jenkins_secrets: {}

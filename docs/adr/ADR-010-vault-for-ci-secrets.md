@@ -1,6 +1,6 @@
 # ADR-010: Vault for the CI secrets
 
-- Status: accepted (the role is in; Jenkins and Ansible reading from it is the next step)
+- Status: accepted
 - Date: 2026-11-30
 
 ## Context
@@ -15,6 +15,9 @@ The CI secrets (Docker Hub token, GitHub token, Cosign key and password) sit in 
 - **Secrets** are in a key-value v2 store `waldo`, under `ci/dockerhub`, `ci/github` and `ci/cosign`. The `vault` role writes them from `~/.waldo-secrets.yml`.
 - **Two AppRoles.** `jenkins` can read `waldo/ci/*`. `ansible` can read `waldo/ci/dockerhub` only, which is all the Kyverno pull secret needs. Tokens last one hour, with a four hour maximum. Secret ids do not expire and are kept in `~/.vault-secrets`; deleting one and rerunning the playbook makes a new one.
 - The `vault` role runs after `colima` and before `jenkins` in `provision.yml`.
+- **Jenkins** logs in with the `jenkins` AppRole through the HashiCorp Vault plugin (pinned, published 2026-08-05). The first stage reads the Docker Hub user name. The push and sign stages read the Docker Hub token and the Cosign key and password with `withVault`, so the values are masked in the log. The `dockerhub`, `cosign-key` and `cosign-password` Jenkins credentials are gone, and so are their files.
+- **Ansible** logs in with the `ansible` AppRole and reads only the Docker Hub token, for the Kyverno pull secret. `DOCKERHUB_PSW` still wins if it is set, for a manual deploy.
+- **The GitHub token stays a Jenkins credential.** Jenkins uses it for branch scanning and commit status outside any pipeline, where `withVault` cannot reach. It is also in Vault, but nothing reads it from there yet.
 
 ## Alternatives considered
 
@@ -27,5 +30,6 @@ The CI secrets (Docker Hub token, GitHub token, Cosign key and password) sit in 
 
 - Vault is sealed after every restart of the container and every reboot. Until `ansible-playbook provision.yml --tags vault` unseals it, nothing can read secrets. Once Jenkins reads from Vault, a sealed Vault stops builds, which is the failure to watch for.
 - The root token and unseal key in `init.json` are as sensitive as every secret in Vault together. The role never prints them, and the file is not backed up anywhere.
-- Until Jenkins uses it, the secrets exist in both places: the files for JCasC and Vault. The second PR moves Jenkins over and removes the files.
+- Every build, pull requests included, starts with a Vault read, so a sealed Vault fails builds at the first stage.
+- The pipeline cannot be tested before it runs on a real Jenkins. A broken push or sign stage shows only on a `main` build.
 - Secret ids that never expire are a long-lived credential on disk. They are limited to read access, and the files are mode 600.
