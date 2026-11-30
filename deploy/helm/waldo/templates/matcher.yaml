@@ -43,6 +43,9 @@ spec:
           readinessProbe:
             httpGet: { path: /ready, port: 8001 }
             periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep: { seconds: {{ $.Values.shutdownDelaySeconds }} }
           livenessProbe:
             httpGet: { path: /health, port: 8001 }
             initialDelaySeconds: 10

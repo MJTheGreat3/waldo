@@ -36,6 +36,9 @@ spec:
               port: 8080
             initialDelaySeconds: 2
             periodSeconds: 5
+          lifecycle:
+            preStop:
+              sleep: { seconds: {{ .Values.shutdownDelaySeconds }} }
           livenessProbe:
             httpGet:
               path: /healthz

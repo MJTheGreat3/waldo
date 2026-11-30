@@ -6,6 +6,11 @@ image:
 
 logLevel: INFO
 
+# Seconds a stopping api, matcher or frontend pod keeps serving before it gets SIGTERM. Taking
+# a pod out of the Service's endpoints takes a moment to reach kube-proxy, and until it has,
+# new requests still arrive. Without the wait a rollout drops a few of them.
+shutdownDelaySeconds: 5
+
 # Default deny plus per-service allows. Needs a CNI that enforces them (kindnet does).
 networkPolicy:
   enabled: true

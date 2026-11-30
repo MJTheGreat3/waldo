@@ -140,6 +140,19 @@ MATCHER=1 tests/load/run.sh     # the matcher's /embed as well, through a port-f
 - The exit for the autoscaling step is in `hpa.txt`: REPLICAS goes above MINPODS during the hold and is back at MINPODS by the end.
 - The search runs against whatever data is in the database. An empty database makes the search cheap, so seed listings first for a meaningful latency number.
 
+### Live patch
+
+`tests/load/live-patch.sh` shows that a deploy during traffic fails no request. It sends 20 requests a second through the frontend for 6 minutes (the page, the listing search, the health check), and 30 seconds in it restarts the api, matcher, frontend and worker one after another with `kubectl rollout restart`. A restart is the same rolling update a new image causes.
+
+```
+tests/load/live-patch.sh        # RATE, DURATION and START_AFTER (seconds) can be set
+```
+
+- It passes only if k6 counts zero failed requests and every check passes, and the 95th percentile stays under 2 seconds. A single failed request fails the run.
+- The output is in `reports/live-patch/`: `k6.txt` and `rollout.txt`, with the time each rollout started and became ready.
+- What makes it hold: `maxUnavailable: 0`, readiness probes, and a `preStop` sleep of `shutdownDelaySeconds` (5) on the api, matcher and frontend. The sleep keeps a stopping pod serving while the Service takes it out of its endpoints. Without it a rollout drops the few requests that were already on their way.
+- Only stateless pods are restarted. Postgres, Redis and SeaweedFS are single replicas, and restarting them means downtime, which is the failure-injection test.
+
 ## Vault
 
 The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.
