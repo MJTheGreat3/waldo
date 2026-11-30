@@ -154,6 +154,29 @@ tests/load/live-patch.sh        # RATE, DURATION and START_AFTER (seconds) can b
 - What makes it hold: `maxUnavailable: 0`, readiness probes, and a `preStop` sleep of `shutdownDelaySeconds` (5) on the api, matcher and frontend. The sleep keeps a stopping pod serving while the Service takes it out of its endpoints. Without it a rollout drops the few requests that were already on their way.
 - Only stateless pods are restarted. Postgres, Redis and SeaweedFS are single replicas, and restarting them means downtime, which is the failure-injection test.
 
+## Failure injection
+
+`tests/failure/inject.sh` runs the failure scenarios of SRS section 11 on the running cluster. It breaks one thing at a time, checks what a user sees and what the system does, restores it, and checks that it recovers by itself. Run it on the server Mac from the repo root.
+
+```
+tests/failure/inject.sh               # all six
+tests/failure/inject.sh matcher       # one of: crash matcher storage database worker release
+```
+
+| Scenario | What it does | What must hold |
+| --- | --- | --- |
+| `crash` | deletes the api pod | a replacement is made and the api answers again |
+| `matcher` | scales the matcher to 0, then creates and publishes a listing with a photo | upload and publish still work; the job waits and, once the matcher is back, retries and stores the embedding |
+| `storage` | scales storage to 0, then uploads a photo | the upload fails with 503 and leaves no photo row; the same upload works after the restore |
+| `database` | scales postgres to 0 | the api's readiness fails, requests get a 5xx and never a false success; it recovers and the data is still there |
+| `worker` | scales the worker to 0, then publishes two listings | the backlog is visible in the queue; it drains after the restore and no match row is duplicated |
+| `release` | `helm upgrade --atomic` to an image tag that does not exist | the upgrade fails, the release is rolled back to `deployed`, every deployment is fully available |
+
+- It creates a throwaway account and listings (`failure-injection-*@example.com`) and deletes them at the end. Everything it stops is started again, also on Ctrl-C.
+- Results are in `reports/failure/results.txt`, one PASS or FAIL line per check, and the script exits non-zero if any failed.
+- The matcher scenario waits up to 400 seconds, because the job's retries are after 10, 60 and 300 seconds.
+- With the database down no api pod is ready, so the 5xx comes from the frontend's proxy (a 502), not from the api. The SRS asks for a controlled 503. The script accepts any 5xx and prints which one it saw.
+
 ## Vault
 
 The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.
