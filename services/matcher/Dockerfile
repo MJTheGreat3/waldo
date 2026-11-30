@@ -11,6 +11,15 @@ ADD --chmod=644 --checksum=sha256:f22797eabf810a75e41de68d378541ebea372122b25c4c
     /model/model.onnx
 COPY model/manifest.json /model/manifest.json
 
+# The same model quantized to int8 (version 1.1.0, ADR-011): a quarter of the size and about
+# twice as fast on one core, at the same scores on the evaluation set. It ships beside the
+# fp32 model in its own layer; a pod serves it only when MODEL_DIR points at it (the canary).
+FROM scratch AS model-int8
+ADD --chmod=644 --checksum=sha256:c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb \
+    https://huggingface.co/onnx-community/dinov2-small/resolve/8b1f705a3a7f6f062f6bdd21986c1583d3ef105d/onnx/model_quantized.onnx \
+    /model/model.onnx
+COPY model/int8/manifest.json /model/manifest.json
+
 # Install runtime dependencies into a separate prefix
 FROM ${PYTHON_IMAGE} AS deps
 WORKDIR /build
@@ -28,13 +37,16 @@ COPY requirements.txt requirements-dev.txt ./
 COPY --from=common . /tmp/common
 RUN pip install --no-cache-dir -r requirements-dev.txt /tmp/common
 COPY --from=model /model /models/dinov2-small
+COPY --from=model-int8 /model /models/dinov2-small-int8
 COPY pyproject.toml ./
 COPY app/ app/
 COPY eval/ eval/
 COPY tests/ tests/
-# The model gate (ADR-007): the served model must still match the labelled pairs as well
-# as eval/gate.json asks. It prints the scores, so the build log shows them.
-RUN ruff check . && pytest -q && python -m eval.evaluate --gate eval/gate.json
+# The model gate (ADR-007): every model the image ships must still match the labelled pairs
+# as well as eval/gate.json asks. It prints the scores, so the build log shows them.
+RUN ruff check . && pytest -q \
+ && python -m eval.evaluate --gate eval/gate.json \
+ && python -m eval.evaluate --model-dir /models/dinov2-small-int8 --gate eval/gate.json
 
 # Runtime image: no build tools, non-root
 FROM ${PYTHON_IMAGE} AS runtime
@@ -48,6 +60,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /install /usr/local
 COPY --from=model /model /models/dinov2-small
+COPY --from=model-int8 /model /models/dinov2-small-int8
 WORKDIR /app
 COPY app/ app/
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin waldo

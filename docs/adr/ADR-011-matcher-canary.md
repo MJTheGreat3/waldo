@@ -1,0 +1,43 @@
+# ADR-011: A shadow canary for matcher models
+
+- Status: accepted. The int8 model ships in the image now; the canary deployment and the worker's shadow calls follow in the next change.
+- Date: 2026-12-01
+
+## Context
+
+The plan asks for a canary matcher release: run a new version beside the current one, compare latency and quality, then promote or roll back (SRS section 11). A matcher version is mostly its model, and a new model is not a drop-in change: its embeddings are not comparable with the stored ones (ADR-002, ADR-007). If a share of live `/embed` calls went to a new model and their results were stored, the matches computed from them would mix two vector spaces until every photo was embedded again.
+
+There is a real candidate. The same DINOv2-small, quantized to int8 by the same ONNX export (`onnx/model_quantized.onnx` at the pinned revision), measured in the matcher image on one CPU:
+
+| | dinov2-small 1.0.0 (served) | dinov2-small-int8 1.1.0 |
+|---|---|---|
+| recall@1 / recall@5 / AUC on the 56 pairs | 0.946 / 1.000 / 0.998 | 0.946 / 1.000 / 0.998 |
+| margin, lowest same, highest different | 0.720, 0.519, 0.809 | 0.718, 0.519, 0.807 |
+| time per image, one CPU | 129 ms | 60 ms |
+| memory when serving | about 200 MiB | about 126 MiB |
+| weights | 88 MB | 24 MB |
+
+## Decision
+
+**Ship both models in one image.** The int8 weights get their own layer under `/models/dinov2-small-int8`, with a manifest naming it `dinov2-small-int8` 1.1.0 and checked by sha256 like the first. `MODEL_DIR` chooses what a pod serves. The canary therefore needs no second image or CI change, and both models pass through the same evaluation gate in the test stage on every build.
+
+**Quality is judged offline, latency and errors online.** The evaluation gate (ADR-007) decides whether a model may serve at all, so the int8 model must pass it as the fp32 one does. What only production traffic shows (latency on the real pod, errors, memory, behaviour under load) comes from a shadow canary:
+
+- A second Deployment, `waldo-matcher-canary`, serves the candidate, with its own Service, outside the main matcher Service.
+- The worker sends every embed to the stable matcher as now, and a configurable share of them also to the canary. The canary's answer is timed, compared with the stable embedding when the two have the same size (the cosine between them shows how far the candidate drifts), and thrown away. Nothing the canary returns is stored, so users never see it, and a canary failure never fails a job.
+- Grafana shows both matchers' latency by model version, the canary's errors, and the stable-to-canary cosine.
+
+**Promotion** sets the stable matcher's `MODEL_DIR` to the candidate and turns the canary off, in Helm values. The worker then embeds photos for the new model version as listings are matched again (ADR-007). **Rollback** turns the canary off.
+
+## Alternatives considered
+
+- **Split live traffic between versions** (a share of `/embed` answered by the new model and stored). Simple for a code change, wrong for a model change: stored embeddings of two models cannot be compared.
+- **A separate image per model.** Cleaner images, but a second build, scan, signature and Kyverno path in Jenkins for something an environment variable can choose.
+- **fp16** (44 MB). Not faster than fp32 on this CPU without fp16 hardware support; int8 is the variant with a real gain.
+- **Promote int8 without a canary.** The offline numbers already match, but a canary is the plan's requirement and the only way to see how the candidate behaves on the real pod.
+
+## Consequences
+
+- The matcher image grows by 24 MB, to about 662 MB, whether or not the canary runs.
+- A promotion changes the model version, so photos are embedded again as listings are matched; until then, older listings are matched by the old model's vectors. That is the same cost as any model change.
+- Shadow calls add matcher load: a canary at share 1.0 does every embed twice. The share is a setting, low by default.
