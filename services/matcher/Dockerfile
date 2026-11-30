@@ -1,6 +1,16 @@
 # syntax=docker/dockerfile:1
 ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
 
+# The model weights, fetched once at a pinned revision and checked against a
+# pinned sha256 (the same value as model/manifest.json, which the matcher
+# checks again at startup). They get their own layer, so a code change
+# reuses it and a model change replaces only it (ADR-002).
+FROM scratch AS model
+ADD --chmod=644 --checksum=sha256:f22797eabf810a75e41de68d378541ebea372122b25c4ce3ef25ff618250c20a \
+    https://huggingface.co/onnx-community/dinov2-small/resolve/8b1f705a3a7f6f062f6bdd21986c1583d3ef105d/onnx/model.onnx \
+    /model/model.onnx
+COPY model/manifest.json /model/manifest.json
+
 # Install runtime dependencies into a separate prefix
 FROM ${PYTHON_IMAGE} AS deps
 WORKDIR /build
@@ -17,6 +27,7 @@ COPY requirements.txt requirements-dev.txt ./
 # hadolint ignore=DL3022
 COPY --from=common . /tmp/common
 RUN pip install --no-cache-dir -r requirements-dev.txt /tmp/common
+COPY --from=model /model /models/dinov2-small
 COPY pyproject.toml ./
 COPY app/ app/
 COPY tests/ tests/
@@ -33,6 +44,7 @@ RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /install /usr/local
+COPY --from=model /model /models/dinov2-small
 WORKDIR /app
 COPY app/ app/
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin waldo

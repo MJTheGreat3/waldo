@@ -34,11 +34,10 @@ spec:
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           env:
             {{- include "waldo.commonEnv" $ | nindent 12 }}
-            - name: MODEL_VERSION
-              value: {{ .modelVersion | quote }}
           ports:
             - containerPort: 8001
           # Readiness waits for the model; liveness only checks the process.
+          # The model and its version are baked into the image (model/manifest.json).
           readinessProbe:
             httpGet: { path: /ready, port: 8001 }
             periodSeconds: 5

@@ -170,7 +170,6 @@ services:
         APP_VERSION: local
     environment:
       <<: *python-env
-      MODEL_VERSION: ${MODEL_VERSION:-0.1.0}
     ports:
       - "127.0.0.1:${MATCHER_PORT:-8001}:8001"
 
