@@ -422,9 +422,12 @@ pipeline {
       archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
       // Every build tags images that nothing else removes: the pushed ones
       // (<user>/waldo-<service>:<sha>), the test stages' waldo-<service>:test and the
-      // integration stage's waldo-api:it-*. They filled the build host's Docker disk once.
-      // Scanner and base images stay, so the next build does not pull them again, and the
-      // build cache keeps its last three days.
+      // integration stage's waldo-api:it-<build>. They filled the build host's Docker disk once.
+      // Only this build's integration image goes: builds of other branches can run at the same
+      // time, and theirs may be between its build and its run. The :test tags are safe to
+      // remove because the tests run inside docker build. Scanner and base images stay, so the
+      // next build does not pull them again. The build cache is capped by size, not age: a
+      // day of builds is already over 20 GB.
       script {
         def refs = []
         for (svc in SERVICES) {
@@ -434,11 +437,10 @@ pipeline {
         sh "docker rmi -f ${refs.join(' ')} || true"
       }
       sh '''
-        for ref in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^waldo-api:it-'); do
-          docker rmi -f "$ref" || true
-        done
+        id=$(echo "it-$BUILD_TAG" | tr -c 'a-zA-Z0-9-' '-' | tr 'A-Z' 'a-z')
+        docker rmi -f "waldo-api:$id" >/dev/null 2>&1 || true
         docker image prune -f || true
-        docker builder prune -f --filter until=72h || true
+        docker builder prune -f --max-used-space 10GB || true
       '''
     }
   }
