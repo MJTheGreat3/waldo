@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { usePageTitle } from "../a11y";
 import { listings, type ListingInput } from "../api";
 import ListingForm from "../listings/ListingForm";
 import PhotoPicker from "../listings/PhotoPicker";
@@ -9,6 +10,7 @@ import { uploadAll } from "../listings/photoRules";
 export type CreatedState = { created: true; failedUploads?: { name: string; reason: string }[] };
 
 export default function NewListing() {
+  usePageTitle("New listing");
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const defaultKind = params.get("kind") === "found" ? "found" : "lost";

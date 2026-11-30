@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
+import { usePageTitle } from "../a11y";
 import { listings, photoSrc, type Listing } from "../api";
 import { formatDate } from "../listings/dates";
 import { KindBadge, StatusBadge } from "../listings/StatusBadge";
@@ -8,6 +9,7 @@ import { KindBadge, StatusBadge } from "../listings/StatusBadge";
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; items: Listing[] };
 
 export default function MyListings() {
+  usePageTitle("My listings");
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {

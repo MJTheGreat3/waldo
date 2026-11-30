@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from "react-router";
 
+import { usePageTitle } from "../a11y";
 import { listings, type ListingInput } from "../api";
 import { EDITABLE, STATUS_LABELS } from "../listings/labels";
 import ListingForm from "../listings/ListingForm";
@@ -10,6 +11,7 @@ export default function EditListing() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { state } = useListing(id);
+  usePageTitle(state.status === "ready" ? `Edit ${state.listing.title}` : "Edit listing");
 
   if (state.status !== "ready") return <LoadProblem status={state.status} />;
   const { listing } = state;

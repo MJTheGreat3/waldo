@@ -12,7 +12,10 @@ body { margin: 0; }
 .header nav { display: flex; flex-wrap: wrap; gap: 16px; }
 .brand { font-weight: 700; font-size: 18px; }
 .main { flex: 1; padding: 24px; }
-.hero { display: grid; place-items: center; text-align: center; min-height: 50vh; }
+/* The column and its content fit the screen instead of growing to their widest
+   content (the search box's default width), which scrolled sideways on a phone. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; text-align: center; min-height: 50vh; }
+.hero > * { max-width: 100%; }
 .footer { display: flex; justify-content: space-between; padding: 12px 24px; font-size: 14px; color: #555; border-top: 1px solid #ddd; }
 a:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; }
 .user-menu { margin-left: auto; display: flex; align-items: center; gap: 16px; }
@@ -27,9 +30,15 @@ button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid
 button:disabled { opacity: 0.6; cursor: default; }
 button.link { background: none; border: none; color: inherit; padding: 0; text-decoration: underline; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; }
-.details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; }
+/* A date field's calendar button takes focus inside the field without matching :focus or :focus-visible on it. */
+input[type="date"]:focus-within, input[type="datetime-local"]:focus-within { outline: 2px solid #0a66c2; outline-offset: 2px; }
+/* Headings and main get focus from script after navigation; they are not controls. */
+[tabindex="-1"]:focus { outline: none; }
+.skip-link { position: absolute; left: 8px; top: -100px; z-index: 10; padding: 8px 12px; border-radius: 6px; background: #1d1d1f; color: #fff; }
+.skip-link:focus { top: 8px; }
+.details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; }
 .details dt { font-weight: 600; }
-.details dd { margin: 0; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
 .card.wide { max-width: 640px; }
 .field textarea { resize: vertical; }
 fieldset.field { border: none; padding: 0; margin: 0 0 16px; }
@@ -85,7 +94,6 @@ button.small { padding: 4px 10px; font-size: 14px; }
 .search-row .field { flex: 1; }
 .search-row button { margin-top: 26px; }
 .filter-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0 12px; }
-.browse h2:focus { outline: none; }
 .browse .title-row .field { margin: 0; flex-direction: row; align-items: center; gap: 8px; }
 .results { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .result { position: relative; display: flex; flex-direction: column; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }

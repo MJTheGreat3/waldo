@@ -1,5 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { useFocusFirstError } from "../a11y";
 import type { Category, Kind, Listing, ListingInput } from "../api";
 import { fieldErrors, formError } from "../auth/errors";
 import Field, { SelectField, TextAreaField } from "../components/Field";
@@ -54,6 +55,8 @@ type Props = {
 export default function ListingForm({ listing, defaultKind = "lost", submitLabel, busyLabel, onSubmit, children }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstError(form, fields);
   const [busy, setBusy] = useState(false);
   const now = toLocalInput(new Date());
 
@@ -116,7 +119,7 @@ export default function ListingForm({ listing, defaultKind = "lost", submitLabel
           {error}
         </p>
       )}
-      <form onSubmit={submit} noValidate>
+      <form ref={form} onSubmit={submit} noValidate>
         {listing ? (
           <p>
             <strong>{KIND_LABELS[listing.kind]} item.</strong> This can't be changed after the listing is created.
