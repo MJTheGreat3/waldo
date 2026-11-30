@@ -12,8 +12,8 @@ ADD --chmod=644 --checksum=sha256:f22797eabf810a75e41de68d378541ebea372122b25c4c
 COPY model/manifest.json /model/manifest.json
 
 # The same model quantized to int8 (version 1.1.0, ADR-011): a quarter of the size and about
-# twice as fast on one core, at the same scores on the evaluation set. It ships beside the
-# fp32 model in its own layer; a pod serves it only when MODEL_DIR points at it (the canary).
+# twice as fast on one core, at the same scores on the evaluation set. It is the served model
+# since its canary (app.model.DEFAULT_DIR); the fp32 one above stays for a rollback.
 FROM scratch AS model-int8
 ADD --chmod=644 --checksum=sha256:c179f8f7f592449c4c1bca4cd124a7538021428c5ffb89afde9503935b197efb \
     https://huggingface.co/onnx-community/dinov2-small/resolve/8b1f705a3a7f6f062f6bdd21986c1583d3ef105d/onnx/model_quantized.onnx \
@@ -46,7 +46,7 @@ COPY tests/ tests/
 # as well as eval/gate.json asks. It prints the scores, so the build log shows them.
 RUN ruff check . && pytest -q \
  && python -m eval.evaluate --gate eval/gate.json \
- && python -m eval.evaluate --model-dir /models/dinov2-small-int8 --gate eval/gate.json
+ && python -m eval.evaluate --model-dir /models/dinov2-small --gate eval/gate.json
 
 # Runtime image: no build tools, non-root
 FROM ${PYTHON_IMAGE} AS runtime

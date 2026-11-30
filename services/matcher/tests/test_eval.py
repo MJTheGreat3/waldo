@@ -53,12 +53,13 @@ def real_report():
 
 def test_the_served_model_passes_the_gate(real_report):
     assert check(real_report, json.loads(GATE.read_text())) == []
-    assert real_report["model"]["name"] == "dinov2-small"
+    assert real_report["model"]["name"] == "dinov2-small-int8"
 
 
-def test_the_int8_canary_model_passes_the_gate_too():
-    report = evaluate(Path(DEFAULT_DIR).parent / "dinov2-small-int8", HERE / "data")
-    assert report["model"] == {"name": "dinov2-small-int8", "version": "1.1.0"}
+def test_the_previous_fp32_model_still_passes_the_gate():
+    """dinov2-small 1.0.0 stays in the image for a rollback, so it stays gated."""
+    report = evaluate(Path(DEFAULT_DIR).parent / "dinov2-small", HERE / "data")
+    assert report["model"] == {"name": "dinov2-small", "version": "1.0.0"}
     assert check(report, json.loads(GATE.read_text())) == []
 
 
