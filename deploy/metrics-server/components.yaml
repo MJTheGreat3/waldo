@@ -1,5 +1,6 @@
 # metrics-server v0.9.1 (published 2026-10-29), components.yaml from the release.
-# Changed from upstream: --kubelet-insecure-tls (kind) and smaller resources.
+# Changed from upstream: --kubelet-insecure-tls (kind), smaller resources, and a pod-level
+# security context. Upstream also skips TLS verification for the APIService (marked nosemgrep).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -186,6 +187,13 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       priorityClassName: system-cluster-critical
+      # Pod-level copy of the container's settings above (Trivy KSV-0118).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: metrics-server
       volumes:
       - emptyDir: {}
@@ -197,9 +205,12 @@ metadata:
   labels:
     k8s-app: metrics-server
   name: v1beta1.metrics.k8s.io
-spec:
+# Semgrep reports this block from its first line, so the marker goes on `spec:`.
+spec: # nosemgrep: yaml.kubernetes.security.skip-tls-verify-service.skip-tls-verify-service
   group: metrics.k8s.io
   groupPriorityMinimum: 100
+  # Upstream's default: metrics-server serves a self-signed certificate inside the cluster,
+  # and pinning a CA bundle would need cert-manager.
   insecureSkipTLSVerify: true
   service:
     name: metrics-server
