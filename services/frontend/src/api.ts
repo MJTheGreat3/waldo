@@ -218,3 +218,20 @@ export const matches = {
   clearFeedback: (matchId: string) =>
     request<void>(`/matches/${encodeURIComponent(matchId)}/feedback`, { method: "DELETE" }),
 };
+
+export type Notification = {
+  id: string;
+  kind: "strong_match";
+  /** The caller's own listing it is about. */
+  listing: { id: string; kind: Kind; title: string };
+  created_at: string;
+  read: boolean;
+};
+
+export type NotificationPage = { items: Notification[]; unread: number };
+
+export const notifications = {
+  mine: (signal?: AbortSignal) => request<NotificationPage>("/me/notifications", { signal }),
+  /** Marks the given ones read, or all of them without ids. */
+  markRead: (ids?: string[]) => request<void>("/me/notifications/read", { method: "POST", body: ids ? { ids } : {} }),
+};

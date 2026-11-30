@@ -145,3 +145,11 @@ button.small { padding: 4px 10px; font-size: 14px; }
   .match { grid-template-columns: 1fr; }
   .match img, .match .result-image { max-width: 240px; }
 }
+
+/* Notifications */
+.header .count { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: #b3261e; color: #fff; font-size: 12px; font-weight: 700; line-height: 1.6; text-align: center; }
+.notifications { list-style: none; padding: 0; margin: 0; }
+.notifications li { padding: 12px 0; border-bottom: 1px solid #ddd; }
+.notifications li p { margin: 4px 0; }
+.notifications li.unread p:first-of-type { font-weight: 600; }
+.badge-new { background: #e8f0fe; color: #123a63; }

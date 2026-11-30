@@ -6,6 +6,7 @@ import { focusStatic, useFocusPageOnNavigate } from "./a11y";
 import { useAuth } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
 import Footer from "./components/Footer";
+import NotificationsLink from "./components/NotificationsLink";
 import UserMenu from "./components/UserMenu";
 import Account from "./pages/Account";
 import Browse from "./pages/Browse";
@@ -17,6 +18,7 @@ import Matches from "./pages/Matches";
 import MyListings from "./pages/MyListings";
 import NewListing from "./pages/NewListing";
 import NotFound from "./pages/NotFound";
+import Notifications from "./pages/Notifications";
 import Register from "./pages/Register";
 
 function signedIn(page: ReactElement) {
@@ -55,6 +57,7 @@ export default function App() {
             <>
               <NavLink to="/me/listings">My listings</NavLink>
               <NavLink to="/matches">Matches</NavLink>
+              <NotificationsLink />
               <NavLink to="/listings/new">New listing</NavLink>
             </>
           )}
@@ -69,6 +72,7 @@ export default function App() {
           <Route path="/account" element={signedIn(<Account />)} />
           <Route path="/me/listings" element={signedIn(<MyListings />)} />
           <Route path="/matches" element={signedIn(<Matches />)} />
+          <Route path="/notifications" element={signedIn(<Notifications />)} />
           <Route path="/listings" element={<Browse />} />
           <Route path="/listings/new" element={signedIn(<NewListing />)} />
           <Route path="/listings/:id" element={<ListingDetail />} />
