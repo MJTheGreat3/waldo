@@ -12,6 +12,19 @@
   register: vault_containers
   changed_when: false
 
+# A pull of its own, with retries: on a fresh machine containerd sometimes fails a layer
+# commit once, and `docker run` does not retry.
+- name: Pull the Vault image
+  ansible.builtin.command: docker pull {{ vault_image }}
+  environment:
+    DOCKER_CONTEXT: "{{ vault_docker_context }}"
+  register: vault_pull
+  until: vault_pull.rc == 0
+  retries: 3
+  delay: 5
+  changed_when: "'Downloaded newer image' in vault_pull.stdout"
+  when: vault_container not in vault_containers.stdout_lines
+
 # One node with file storage and no TLS, reachable on 127.0.0.1 only. mlock is off
 # because the container does not have IPC_LOCK, and the VM has no swap.
 - name: Start Vault
