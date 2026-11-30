@@ -17,7 +17,9 @@ metadata:
   namespace: {{ $.Release.Namespace }}
   labels: {{- include "waldo.labels" (dict "name" "matcher") | nindent 4 }}
 spec:
+  {{- if not .autoscaling.enabled }}
   replicas: {{ .replicas }}
+  {{- end }}
   strategy:
     type: RollingUpdate
     rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }

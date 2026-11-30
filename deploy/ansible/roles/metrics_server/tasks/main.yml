@@ -1,0 +1,22 @@
+---
+- name: Apply metrics-server
+  ansible.builtin.command: >
+    kubectl --context {{ metrics_server_kube_context }} apply -f {{ metrics_server_manifest }}
+  register: metrics_server_apply
+  changed_when: "'created' in metrics_server_apply.stdout or 'configured' in metrics_server_apply.stdout"
+
+- name: Wait for it to roll out
+  ansible.builtin.command: >
+    kubectl --context {{ metrics_server_kube_context }} -n kube-system
+    rollout status deployment/metrics-server --timeout={{ metrics_server_timeout }}
+  changed_when: false
+
+# The APIService turns Available a little after the pod is Ready.
+- name: Wait for the metrics API
+  ansible.builtin.command: >
+    kubectl --context {{ metrics_server_kube_context }} get --raw /apis/metrics.k8s.io/v1beta1/nodes
+  register: metrics_server_api
+  until: metrics_server_api.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false

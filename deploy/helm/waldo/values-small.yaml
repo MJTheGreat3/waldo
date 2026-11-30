@@ -5,6 +5,8 @@
 # Limits sit at two to four times the usage measured in docs/resources.md.
 
 api:
+  # One replica of each: no room for more, and no metrics-server needed.
+  autoscaling: { enabled: false }
   resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { cpu: 250m, memory: 160Mi }
@@ -15,6 +17,7 @@ worker:
     limits: { cpu: 250m, memory: 128Mi }
 
 matcher:
+  autoscaling: { enabled: false }
   resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { cpu: 500m, memory: 384Mi }
