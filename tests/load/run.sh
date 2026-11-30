@@ -31,8 +31,8 @@ watch_hpa() {
 
 env_args="-e BASE_URL=${BASE_URL:-http://waldo-control-plane:30080}"
 if [ "${MATCHER:-}" = 1 ]; then
-  # Listens on every address so the k6 container can reach it through the host.
-  kubectl --context "$CTX" -n waldo port-forward --address 0.0.0.0 svc/waldo-matcher 18001:8001 >/dev/null &
+  # Loopback only: the k6 container reaches it through host-gateway, and the LAN does not.
+  kubectl --context "$CTX" -n waldo port-forward --address 127.0.0.1 svc/waldo-matcher 18001:8001 >/dev/null &
   FWD_PID=$!
   sleep 3
   env_args="$env_args -e MATCHER_URL=http://host.docker.internal:18001"
@@ -56,8 +56,9 @@ cat "$OUT/k6.txt"
 echo "k6 exit $rc. Waiting for the HPAs to scale back down (up to ${COOLDOWN}s)..."
 waited=0
 while [ "$waited" -lt "$COOLDOWN" ]; do
-  # Columns: NAME REFERENCE TARGETS MINPODS MAXPODS REPLICAS AGE. Done when REPLICAS is MINPODS.
-  if kubectl --context "$CTX" -n waldo get hpa --no-headers | awk '{ if ($6 != $4) bad=1 } END { exit bad }'; then
+  # TARGETS prints as "cpu: 14%/70%", so the column count varies. Counted from the end the
+  # row is MINPODS MAXPODS REPLICAS AGE: done when REPLICAS (NF-1) equals MINPODS (NF-3).
+  if kubectl --context "$CTX" -n waldo get hpa --no-headers | awk '{ if ($(NF-1) != $(NF-3)) bad=1 } END { exit bad }'; then
     break
   fi
   sleep 10
