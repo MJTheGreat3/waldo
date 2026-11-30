@@ -1,0 +1,8 @@
+{
+  "comment": "Minimums a matcher model must reach on eval/data before CI accepts it. Set against the seed set (ADR-007); raise or lower them only with a report from evaluate.py on the labelled set.",
+  "minimum": {
+    "recall_at_1": 0.875,
+    "auc": 0.95,
+    "margin": 0.5
+  }
+}
