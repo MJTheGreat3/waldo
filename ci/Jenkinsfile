@@ -420,7 +420,26 @@ pipeline {
   post {
     always {
       archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
-      sh 'docker image prune -f || true'
+      // Every build tags images that nothing else removes: the pushed ones
+      // (<user>/waldo-<service>:<sha>), the test stages' waldo-<service>:test and the
+      // integration stage's waldo-api:it-*. They filled the build host's Docker disk once.
+      // Scanner and base images stay, so the next build does not pull them again, and the
+      // build cache keeps its last three days.
+      script {
+        def refs = []
+        for (svc in SERVICES) {
+          refs << "${env.DOCKERHUB_USR}/waldo-${svc.name}:${env.IMAGE_TAG}"
+          refs << "waldo-${svc.name}:test"
+        }
+        sh "docker rmi -f ${refs.join(' ')} || true"
+      }
+      sh '''
+        for ref in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^waldo-api:it-'); do
+          docker rmi -f "$ref" || true
+        done
+        docker image prune -f || true
+        docker builder prune -f --filter until=72h || true
+      '''
     }
   }
 }
