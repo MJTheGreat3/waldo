@@ -1,0 +1,68 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+
+import { usePageTitle } from "../a11y";
+import { notifications, type Notification } from "../api";
+import { NOTIFICATIONS_CHANGED } from "../components/NotificationsLink";
+import { formatDate } from "../listings/dates";
+
+type State = { status: "loading" } | { status: "error" } | { status: "ready"; items: Notification[] };
+
+function text(n: Notification) {
+  // Only the reader's own listing is named: the other one may not be public any more.
+  return `Waldo found a strong match for your ${n.listing.kind} item “${n.listing.title}”.`;
+}
+
+/** The caller's notifications, newest first. Opening the page marks them read. */
+export default function Notifications() {
+  usePageTitle("Notifications");
+  const [state, setState] = useState<State>({ status: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    notifications
+      .mine(controller.signal)
+      .then((page) => {
+        // Shown as they were, "New" included; read from now on.
+        setState({ status: "ready", items: page.items });
+        if (page.unread) {
+          notifications
+            .markRead()
+            .then(() => window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED)))
+            .catch(() => {});
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ status: "error" });
+      });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <section className="card wide">
+      <h1>Notifications</h1>
+      {state.status === "loading" && <p role="status">Loading…</p>}
+      {state.status === "error" && (
+        <p role="alert" className="alert">
+          Could not load notifications. Check your connection and try again.
+        </p>
+      )}
+      {state.status === "ready" && state.items.length === 0 && (
+        <p>Nothing yet. Waldo lets you know here when it finds a strong match for one of your listings.</p>
+      )}
+      {state.status === "ready" && state.items.length > 0 && (
+        <ul className="notifications">
+          {state.items.map((n) => (
+            <li key={n.id} className={n.read ? undefined : "unread"}>
+              {!n.read && <span className="badge badge-new">New</span>}
+              <p>{text(n)}</p>
+              <p className="hint">
+                {formatDate(n.created_at)} · <Link to={`/listings/${n.listing.id}`}>See its matches</Link>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
