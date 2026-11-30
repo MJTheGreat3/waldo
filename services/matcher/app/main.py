@@ -19,6 +19,7 @@ from waldo_common.http import instrument
 from waldo_common.logs import setup_logging
 
 from app import model
+from app.admission import Admission, Overloaded
 from app.embedding import ImageError, decode
 
 SERVICE = "matcher"
@@ -88,8 +89,15 @@ async def model_info() -> JSONResponse:
 # Larger than anything the api stores: it re-encodes uploads (max 10 MB) to smaller JPEGs.
 MAX_BYTES = 12 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
-# One inference at a time; the session uses the pod's one core (INFERENCE_THREADS).
-_inference = asyncio.Semaphore(int(os.getenv("INFERENCE_CONCURRENCY", "1")))
+# One inference at a time; the session uses the pod's one core (INFERENCE_THREADS). At most
+# INFERENCE_QUEUE requests wait behind it (about 150 ms each); the rest get a quick 503
+# (app.admission). Four is about half a second of work.
+admission = Admission(
+    concurrency=int(os.getenv("INFERENCE_CONCURRENCY", "1")),
+    max_waiting=int(os.getenv("INFERENCE_QUEUE", "4")),
+)
+QUEUE = Gauge("matcher_inference_queue", "Requests waiting for an inference slot")
+QUEUE.set_function(lambda: admission.waiting)
 
 
 def _error(status: int, reason: str, detail: str) -> HTTPException:
@@ -121,14 +129,20 @@ async def _embed(data: bytes) -> np.ndarray:
     except ImageError as exc:
         raise _error(422, "bad_image", str(exc)) from exc
     version = model.state.info["version"]
-    async with _inference:
-        started = time.perf_counter()
-        try:
-            vector = await asyncio.to_thread(model.run, image)
-        except Exception as exc:
-            log.exception("inference failed")
-            raise _error(500, "inference", "Inference failed.") from exc
-        INFERENCE_SECONDS.labels(version).observe(time.perf_counter() - started)
+    try:
+        async with admission.slot():
+            started = time.perf_counter()
+            try:
+                vector = await asyncio.to_thread(model.run, image)
+            except Exception as exc:
+                log.exception("inference failed")
+                raise _error(500, "inference", "Inference failed.") from exc
+            INFERENCE_SECONDS.labels(version).observe(time.perf_counter() - started)
+    except Overloaded:
+        INFERENCE_ERRORS.labels(version, "overloaded").inc()
+        raise HTTPException(
+            503, "The matcher is busy. Try again shortly.", headers={"Retry-After": "1"}
+        ) from None
     return vector
 
 
