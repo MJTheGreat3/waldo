@@ -1,0 +1,68 @@
+{
+  "pairs": [
+    {
+      "id": "cat",
+      "lost": "cat-lost.jpg",
+      "found": "cat-found.jpg",
+      "source": "skimage.data.chelsea",
+      "licence": "CC0, Stefan van der Walt",
+      "kind": "seed"
+    },
+    {
+      "id": "coffee",
+      "lost": "coffee-lost.jpg",
+      "found": "coffee-found.jpg",
+      "source": "skimage.data.coffee",
+      "licence": "CC0, Rachel Michetti",
+      "kind": "seed"
+    },
+    {
+      "id": "rocket",
+      "lost": "rocket-lost.jpg",
+      "found": "rocket-found.jpg",
+      "source": "skimage.data.rocket",
+      "licence": "Public domain, SpaceX",
+      "kind": "seed"
+    },
+    {
+      "id": "astronaut",
+      "lost": "astronaut-lost.jpg",
+      "found": "astronaut-found.jpg",
+      "source": "skimage.data.astronaut",
+      "licence": "Public domain, NASA",
+      "kind": "seed"
+    },
+    {
+      "id": "coins",
+      "lost": "coins-lost.jpg",
+      "found": "coins-found.jpg",
+      "source": "skimage.data.coins",
+      "licence": "No known copyright restrictions",
+      "kind": "seed"
+    },
+    {
+      "id": "camera",
+      "lost": "camera-lost.jpg",
+      "found": "camera-found.jpg",
+      "source": "skimage.data.camera",
+      "licence": "CC0, Lav Varshney",
+      "kind": "seed"
+    },
+    {
+      "id": "brick",
+      "lost": "brick-lost.jpg",
+      "found": "brick-found.jpg",
+      "source": "skimage.data.brick",
+      "licence": "CC0, CC0Textures",
+      "kind": "seed"
+    },
+    {
+      "id": "gravel",
+      "lost": "gravel-lost.jpg",
+      "found": "gravel-found.jpg",
+      "source": "skimage.data.gravel",
+      "licence": "CC0, CC0Textures",
+      "kind": "seed"
+    }
+  ]
+}

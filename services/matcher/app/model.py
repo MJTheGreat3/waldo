@@ -45,6 +45,25 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def open_model(directory: Path) -> tuple[ort.InferenceSession, dict]:
+    """The model in `directory`, checked against its manifest and warmed up.
+
+    Shared with the evaluation (eval/evaluate.py), so the gate scores exactly what serves.
+    """
+    manifest = json.loads((directory / "manifest.json").read_text())
+    weights = directory / manifest["file"]
+    if _sha256(weights) != manifest["sha256"]:
+        raise RuntimeError(f"{weights} does not match the sha256 in manifest.json")
+    options = ort.SessionOptions()
+    # One inference at a time per pod (see main.py), one core each: the pod's CPU limit.
+    options.intra_op_num_threads = int(os.getenv("INFERENCE_THREADS", "1"))
+    options.inter_op_num_threads = 1
+    session = ort.InferenceSession(str(weights), options, providers=["CPUExecutionProvider"])
+    # The first run is slow while onnxruntime plans memory; do it before reporting ready.
+    embed(session, Image.new("RGB", (224, 224)), manifest["preprocessing"])
+    return session, manifest
+
+
 def load_model() -> None:
     """Blocking load; runs in a worker thread so liveness answers meanwhile."""
     started = time.perf_counter()
@@ -53,19 +72,7 @@ def load_model() -> None:
         time.sleep(float(os.getenv("MODEL_LOAD_DELAY", "0")))
         if os.getenv("MODEL_FAIL_LOAD") == "1":
             raise RuntimeError("model load failed (MODEL_FAIL_LOAD=1)")
-        directory = Path(os.getenv("MODEL_DIR", DEFAULT_DIR))
-        manifest = json.loads((directory / "manifest.json").read_text())
-        weights = directory / manifest["file"]
-        if _sha256(weights) != manifest["sha256"]:
-            raise RuntimeError(f"{weights} does not match the sha256 in manifest.json")
-
-        options = ort.SessionOptions()
-        # One inference at a time per pod (see main.py), one core each: the pod's CPU limit.
-        options.intra_op_num_threads = int(os.getenv("INFERENCE_THREADS", "1"))
-        options.inter_op_num_threads = 1
-        session = ort.InferenceSession(str(weights), options, providers=["CPUExecutionProvider"])
-        # The first run is slow while onnxruntime plans memory; do it before reporting ready.
-        embed(session, Image.new("RGB", (224, 224)), manifest["preprocessing"])
+        session, manifest = open_model(Path(os.getenv("MODEL_DIR", DEFAULT_DIR)))
 
         state.session = session
         state.preprocessing = manifest["preprocessing"]

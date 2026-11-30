@@ -30,8 +30,11 @@ RUN pip install --no-cache-dir -r requirements-dev.txt /tmp/common
 COPY --from=model /model /models/dinov2-small
 COPY pyproject.toml ./
 COPY app/ app/
+COPY eval/ eval/
 COPY tests/ tests/
-RUN ruff check . && pytest -q
+# The model gate (ADR-007): the served model must still match the labelled pairs as well
+# as eval/gate.json asks. It prints the scores, so the build log shows them.
+RUN ruff check . && pytest -q && python -m eval.evaluate --gate eval/gate.json
 
 # Runtime image: no build tools, non-root
 FROM ${PYTHON_IMAGE} AS runtime
