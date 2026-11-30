@@ -1,21 +1,17 @@
 ---
-helm_release: waldo
-helm_namespace: waldo
-helm_chart_path: "{{ playbook_dir }}/../helm/waldo"
+helm_deploy_release: waldo
+helm_deploy_namespace: waldo
+helm_deploy_chart_path: "{{ playbook_dir }}/../helm/waldo"
 # Kyverno policies applied before every deploy; provisioning installs Kyverno itself.
-kyverno_policies_path: "{{ playbook_dir }}/../kyverno"
-kube_context: kind-waldo
+helm_deploy_kyverno_policies_path: "{{ playbook_dir }}/../kyverno"
+helm_deploy_kube_context: "{{ waldo_kube_context }}"
 # Kyverno reads the Docker Hub login for its signature checks from a Secret in its own
 # namespace. The token comes from DOCKERHUB_PSW if that is set, else from Vault through the
 # `ansible` AppRole (ADR-010). With neither, an existing Secret is kept.
-kyverno_namespace: kyverno
-kyverno_registry_secret: dockerhub-credentials
-dockerhub_token: "{{ lookup('env', 'DOCKERHUB_PSW') }}"
-vault_addr: http://127.0.0.1:8200
-vault_secrets_dir: "{{ lookup('env', 'HOME') }}/.vault-secrets"
-dockerhub_user: ""
-image_tag: latest
-# Optional values overlay from the chart, e.g. "small" for values-small.yaml.
-helm_profile: ""
+helm_deploy_kyverno_namespace: "{{ waldo_kyverno_namespace }}"
+helm_deploy_kyverno_registry_secret: dockerhub-credentials
+helm_deploy_dockerhub_token: "{{ lookup('env', 'DOCKERHUB_PSW') }}"
+helm_deploy_vault_addr: "{{ waldo_vault_addr }}"
+helm_deploy_vault_secrets_dir: "{{ waldo_vault_secrets_dir }}"
 # First install pulls the data store images and provisions volumes.
-rollout_timeout: 300s
+helm_deploy_rollout_timeout: 300s

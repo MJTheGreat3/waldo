@@ -13,7 +13,7 @@ colima_set_docker_context: true
 # Start the VM at login, so builds and the cluster come back after a reboot.
 colima_autostart: true
 
-colima_user_home: "{{ lookup('env', 'HOME') }}"
+colima_user_home: "{{ waldo_user_home }}"
 colima_bin: /opt/homebrew/bin/colima
 colima_context: "{{ 'colima' if colima_profile == 'default' else 'colima-' ~ colima_profile }}"
 colima_label: "com.waldo.colima{{ '' if colima_profile == 'default' else '.' ~ colima_profile }}"

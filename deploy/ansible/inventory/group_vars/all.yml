@@ -1,0 +1,21 @@
+---
+# Values that more than one role needs, and the inputs of site.yml. A role's own settings
+# stay in its defaults/main.yml and refer to these where they overlap.
+
+# Inputs of site.yml. The pipeline sets the first two with -e; helm_profile=small picks the
+# reduced-resource profile (docs/resources.md).
+dockerhub_user: ""
+image_tag: latest
+helm_profile: ""
+
+# Where things run.
+waldo_user_home: "{{ lookup('env', 'HOME') }}"
+waldo_kube_context: kind-waldo
+waldo_docker_context: colima
+
+# Vault (ADR-010): where it listens, and where the AppRole files of Jenkins and Ansible are.
+waldo_vault_addr: http://127.0.0.1:8200
+waldo_vault_secrets_dir: "{{ waldo_user_home }}/.vault-secrets"
+
+# Kyverno's namespace: the kyverno role installs it, helm_deploy writes a Secret into it.
+waldo_kyverno_namespace: kyverno

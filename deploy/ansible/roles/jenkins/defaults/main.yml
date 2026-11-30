@@ -1,6 +1,6 @@
 ---
 # Jenkins runs natively on the server Mac as the logged-in user, under launchd.
-jenkins_user_home: "{{ lookup('env', 'HOME') }}"
+jenkins_user_home: "{{ waldo_user_home }}"
 jenkins_home: "{{ jenkins_user_home }}/.jenkins"
 jenkins_secrets_dir: "{{ jenkins_user_home }}/.jenkins-secrets"
 jenkins_casc_dir: "{{ jenkins_home }}/casc"
@@ -15,19 +15,21 @@ jenkins_label: com.waldo.jenkins
 jenkins_plist: "{{ jenkins_user_home }}/Library/LaunchAgents/{{ jenkins_label }}.plist"
 
 jenkins_plugin_manager_version: "2.13.2"
+jenkins_plugin_manager_release: "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{ jenkins_plugin_manager_version }}"
+jenkins_plugin_manager_url: "{{ jenkins_plugin_manager_release }}/jenkins-plugin-manager-{{ jenkins_plugin_manager_version }}.jar"
 jenkins_plugin_manager_jar: "{{ jenkins_home }}/jenkins-plugin-manager-{{ jenkins_plugin_manager_version }}.jar"
 
 # The UI stays on localhost. Only /github-webhook/ is exposed publicly,
 # by a separate tunnel.
 jenkins_url: "http://localhost:{{ jenkins_port }}/"
 
-github_owner: MJTheGreat3
-github_repo: waldo
+jenkins_github_owner: MJTheGreat3
+jenkins_github_repo: waldo
 
 # Docker Hub and Cosign secrets are read from Vault by the pipeline (ADR-010). Jenkins logs in
 # with the `jenkins` AppRole, whose files the vault role writes.
-jenkins_vault_addr: http://127.0.0.1:8200
-vault_secrets_dir: "{{ jenkins_user_home }}/.vault-secrets"
+jenkins_vault_addr: "{{ waldo_vault_addr }}"
+jenkins_vault_secrets_dir: "{{ waldo_vault_secrets_dir }}"
 
 # Secrets come from a vars file kept outside git:
 #   ansible-playbook provision.yml -e @~/.waldo-secrets.yml

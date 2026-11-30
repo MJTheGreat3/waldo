@@ -5,11 +5,10 @@
   hosts: server
   gather_facts: false
   roles:
-    - colima
-    - role: vault
-      tags: [vault]
-    - kind
-    - kyverno
-    - metrics_server
-    - jenkins
-    - ngrok
+    - { role: colima, tags: [colima] }
+    - { role: vault, tags: [vault] }
+    - { role: kind, tags: [kind] }
+    - { role: kyverno, tags: [kyverno] }
+    - { role: metrics_server, tags: [metrics_server] }
+    - { role: jenkins, tags: [jenkins] }
+    - { role: ngrok, tags: [ngrok] }

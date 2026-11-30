@@ -45,7 +45,7 @@
 
 - name: Download the plugin installation manager
   ansible.builtin.get_url:
-    url: "https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/{{ jenkins_plugin_manager_version }}/jenkins-plugin-manager-{{ jenkins_plugin_manager_version }}.jar"
+    url: "{{ jenkins_plugin_manager_url }}"
     dest: "{{ jenkins_plugin_manager_jar }}"
     mode: "0644"
 
@@ -54,22 +54,24 @@
     src: plugins.txt
     dest: "{{ jenkins_home }}/plugins.txt"
     mode: "0644"
-  register: plugin_list
+  register: jenkins_plugin_list
 
-- name: Install plugins
+# Not a handler: it has to finish before the configuration is written and Jenkins restarts.
+- name: Install plugins  # noqa: no-handler
   ansible.builtin.command: >
     {{ jenkins_java }} -jar {{ jenkins_plugin_manager_jar }}
     --war {{ jenkins_war }}
     --plugin-download-directory {{ jenkins_home }}/plugins
     --plugin-file {{ jenkins_home }}/plugins.txt
-  when: plugin_list.changed
+  when: jenkins_plugin_list.changed
+  changed_when: true
   notify: Restart jenkins
 
 # The Vault login is only defined when the vault role has written its files, because JCasC
 # fails to load the whole configuration if a file it reads is missing.
 - name: Check for the Jenkins AppRole files
   ansible.builtin.stat:
-    path: "{{ vault_secrets_dir }}/jenkins-{{ item }}"
+    path: "{{ jenkins_vault_secrets_dir }}/jenkins-{{ item }}"
   loop: [role-id, secret-id]
   register: jenkins_vault_login
 

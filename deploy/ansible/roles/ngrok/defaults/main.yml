@@ -1,6 +1,6 @@
 ---
 # Public tunnel for the GitHub webhook only. Everything else gets a 404.
-ngrok_user_home: "{{ lookup('env', 'HOME') }}"
+ngrok_user_home: "{{ waldo_user_home }}"
 ngrok_bin: /opt/homebrew/bin/ngrok
 ngrok_config_dir: "{{ ngrok_user_home }}/.config/waldo-ngrok"
 ngrok_config: "{{ ngrok_config_dir }}/ngrok.yml"

@@ -67,7 +67,7 @@ This runs five roles, in order:
 - `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt` (a build's stages, grouped, are on its Pipeline Overview page from the Pipeline Graph View plugin), and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
 - `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
 
-The playbook is safe to rerun. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
+The playbook is safe to rerun, and one role can be run alone with its name as a tag: `--tags colima`, `vault`, `kind`, `kyverno`, `metrics_server`, `jenkins` or `ngrok` (`site.yml` has `helm_deploy`, `monitoring` and `logging`). Settings that more than one role needs, such as the kube and Docker contexts and where Vault listens, are in `deploy/ansible/inventory/group_vars/all.yml`; everything else is in the role's `defaults/main.yml`. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
 
 Jenkins login: user `admin`, password in `~/.jenkins-secrets/JENKINS_ADMIN_PASSWORD`. The UI is only at `http://localhost:8081`.
 
