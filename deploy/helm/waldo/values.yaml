@@ -37,11 +37,11 @@ worker:
 
 matcher:
   replicas: 1
-  modelVersion: "0.1.0"
+  # The model uses about 200 MiB once loaded, and one core during an inference.
   resources:
     requests:
       cpu: 50m
-      memory: 64Mi
+      memory: 256Mi
     limits:
       cpu: "1"
       memory: 512Mi

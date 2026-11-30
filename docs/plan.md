@@ -120,6 +120,8 @@ Exit: the full lost, found, claim, resolve and moderation story works on the clu
 - SRS: FR-012 to FR-017, FR-029, NFR-003, NFR-006. AC-04, 05, 06, 14.
 - Exit: the gate fails on a deliberately bad model and passes on the good one. A similar photo ranks high and a dissimilar one does not.
 
+Done so far: the matcher serves DINOv2-small (ONNX, CPU) with `/embed` and `/similarity`, the weights pinned by sha256 in their own image layer, and input checks and inference metrics (ADR-002). Next: storing embeddings and the match jobs.
+
 ### P4: DevSecOps gates
 
 One gate per PR, report-only first and then blocking: Gitleaks, Semgrep, Trivy fs, Trivy config, Hadolint, Trivy image, Syft, Cosign, Kyverno, ZAP.
