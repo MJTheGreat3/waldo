@@ -169,6 +169,17 @@ The first `main` builds with the Sign, Trivy config and ZAP stages have run, and
 - SRS: NFR-015, section 10.4. AC-12.
 - Exit: Kibana shows live app logs, Grafana shows traffic and matcher latency, and an injected failure fires the alert.
 
+Done: Prometheus, Grafana, kube-state-metrics, Elasticsearch, Kibana and Filebeat are installed by `site.yml`, and ADR-009 records the choices. Grafana has an application and an infrastructure dashboard, Prometheus has seven alert rules, and Kibana has a "Waldo logs" dashboard that the logging chart imports.
+
+Exit met, checked on the server on 2026-11-30 (the raw report and screenshots are in [evidence/p5](evidence/p5/report.md)):
+
+- **Live logs.** Kibana shows the api, matcher and worker logs with request ids. `waldo.request_id : *` also matches startup lines with the id `-`, so the requests-only query excludes it.
+- **Traffic and matcher latency.** After 20 `/embed` calls, Grafana showed a p50 of about 180 ms and a p95 of about 245 ms for inference, plus the two error requests (415 and 422).
+- **Alert.** The worker was scaled to 0 through Helm at 06:32:56 UTC. DeploymentUnavailable went pending at 06:33:37 and fired a minute later. The worker came back at 06:38:25 and the alert cleared at 06:38:40.
+- **Memory.** The kind node used 4.8 GiB of 9.7 GiB with everything running. The logging namespace is the largest at 2.2 GiB.
+
+The same check found three problems, fixed in PR #67: Grafana was killed at its 256 Mi limit, Elasticsearch ran at its 1 Gi limit, and Kibana's top paths showed one row per listing id. Limits are now 512 Mi for Grafana and 1.5 Gi for Elasticsearch, and the api logs the route template as `waldo.route`. These fixes have not been checked on the server yet.
+
 ### P6: Advanced and resilience
 
 - Vault with AppRole for Jenkins and Ansible. ADR-010.
