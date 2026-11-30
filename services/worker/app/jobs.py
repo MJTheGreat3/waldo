@@ -1,9 +1,9 @@
 """Job functions run by the worker.
 
 The API enqueues these by dotted path, e.g. queue.enqueue("app.jobs.ping", ...).
-P3 adds the matching jobs here.
 """
 
+from app import matching
 from app.metrics import instrumented
 
 
@@ -17,3 +17,9 @@ def ping(payload: dict | None = None) -> dict:
 def fail(reason: str = "requested") -> None:
     """Always fails; used by tests and the failure-injection demo."""
     raise RuntimeError(f"job failed: {reason}")
+
+
+@instrumented
+def match_listing(listing_id: str) -> dict:
+    """Embed a listing's photos and rank it against the other kind (app.matching)."""
+    return matching.match_listing(listing_id)

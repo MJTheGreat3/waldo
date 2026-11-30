@@ -58,8 +58,9 @@ test: ## Type-check and unit-test every service (ruff + pytest, tsc + vitest)
 	done
 
 .PHONY: test-integration
-test-integration: ## Run the api's integration tests against the compose Postgres and Redis
+test-integration: ## Run the api's and worker's integration tests against the compose services
 	docker compose --profile test run --rm --build api-test
+	docker compose --profile test run --rm --build worker-test
 
 .PHONY: lint
 lint: ## Lint the Dockerfiles with hadolint
