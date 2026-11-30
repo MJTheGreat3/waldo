@@ -1,0 +1,55 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: /scripts/load.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 45 max VUs, 7m0s max duration (incl. graceful stop):
+              * browse: Up to 40 looping VUs for 6m30s over 4 stages (gracefulRampDown: 30s, exec: browse, gracefulStop: 30s)
+              * embed: Up to 5 looping VUs for 6m30s over 4 stages (gracefulRampDown: 30s, exec: embed, gracefulStop: 30s)
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<2000' p(95)=25.46ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+    http_req_failed{scenario:embed}
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 57758   148.052347/s
+    checks_succeeded...: 100.00% 57758 out of 57758
+    checks_failed......: 0.00%   0 out of 57758
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=34.37ms  min=2.3ms    med=8.41ms   max=1.03s p(90)=65.44ms  p(95)=181.09ms
+      { expected_response:true }...: avg=34.37ms  min=2.3ms    med=8.41ms   max=1.03s p(90)=65.44ms  p(95)=181.09ms
+      { scenario:browse }..........: avg=10.71ms  min=2.3ms    med=7.81ms   max=1.03s p(90)=18.55ms  p(95)=25.46ms 
+    http_req_failed................: 0.00%  0 out of 57758
+      { scenario:browse }..........: 0.00%  0 out of 52309
+      { scenario:embed }...........: 0.00%  0 out of 5449
+    http_reqs......................: 57758  148.052347/s
+
+    EXECUTION
+    iteration_duration.............: avg=216.14ms min=125.08ms med=208.28ms max=1.23s p(90)=221.28ms p(95)=235.96ms
+    iterations.....................: 57758  148.052347/s
+    vus............................: 3      min=2          max=45
+    vus_max........................: 45     min=45         max=45
+
+    NETWORK
+    data_received..................: 575 MB 1.5 MB/s
+    data_sent......................: 126 MB 322 kB/s
+
+browse ✓ [ 100% ] 00/40 VUs  6m30s
+embed  ✓ [ 100% ] 0/5 VUs    6m30s

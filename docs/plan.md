@@ -190,6 +190,8 @@ The same check found three problems, fixed in PR #67: Grafana was killed at its 
 - SRS: NFR-004, NFR-005, section 11. AC-13.
 - Exit: the load test scales pods up and back down, and each failure scenario behaves as the SRS says.
 
+Done so far (evidence in [evidence/p6](evidence/p6/report.md)): Vault holds the CI secrets, and Jenkins and Ansible read them with their own AppRoles (ADR-010). metrics-server and HPAs run on the api (1 to 4 pods) and the matcher (1 to 3). Under the k6 load test with 10,000 listings, the api went from 1 to 4 pods and back to 1 with a search p95 of 8.99 ms. The matcher went from 1 to 3 and back to 1 with 0 failed embeds out of 5,449, after it learned to shed load with a fast 503 and the load test moved into the cluster; the first run had failed, and why is recorded there. The live patch restarted the api, matcher, frontend and worker during steady traffic with 0 failed requests out of 7,200, thanks to a 5 s preStop wait. Still open: failure injection (matcher, storage, database, worker, bad release) and the Ansible roles cleanup.
+
 ### P7: Freeze and demo
 
 - Feature freeze.
