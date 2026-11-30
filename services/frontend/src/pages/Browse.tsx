@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
+import { usePageTitle } from "../a11y";
 import { listings, photoSrc, type Listing, type ListingResults, type Sort } from "../api";
 import Field, { SelectField } from "../components/Field";
 import {
@@ -30,6 +31,7 @@ export default function Browse() {
   const [params, setParams] = useSearchParams();
   const key = params.toString();
   const applied = readFilters(params);
+  usePageTitle(applied.q ? `Search: ${applied.q}` : "Browse listings");
   // The form's own copy, so typing doesn't search until the form is sent.
   const [draft, setDraft] = useState<Filters>(applied);
   const [state, setState] = useState<State>({ loading: true, results: null, error: null });

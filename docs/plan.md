@@ -98,7 +98,7 @@ Two sub-phases, each shipped as small vertical slices.
 - ADR-003, ADR-004, ADR-006.
 - SRS: FR-001 to FR-011, FR-030, NFR-001, 002, 007, 011, 012, 017, 018, 019. AC-01, 02, 03.
 
-Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); listings with the lifecycle and the create, edit and my-listings pages; photo upload with validation, re-encoding, SeaweedFS storage and visibility-checked serving (ADR-003), the photo picker, gallery and photo management in the UI; public browse and search with text search, filters, sorting and paging (`GET /listings` and the Browse page); the account page with name and password changes (signing out other devices) and account deletion that also removes the user's photo files. Next: an accessibility pass, then P2b.
+Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); listings with the lifecycle and the create, edit and my-listings pages; photo upload with validation, re-encoding, SeaweedFS storage and visibility-checked serving (ADR-003), the photo picker, gallery and photo management in the UI; public browse and search with text search, filters, sorting and paging (`GET /listings` and the Browse page); the account page with name and password changes (signing out other devices) and account deletion that also removes the user's photo files; and an accessibility pass (NFR-012): a title for every page, a skip link, focus moved to the new page's heading after navigation and kept on a sensible control after confirm steps, photo removal and form errors, focus rings on every control, no sideways scrolling at 320 px, and axe-core checks on every page in the frontend tests. Next: P2b.
 
 **P2b: claims and moderation**
 

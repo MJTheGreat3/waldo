@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 
+import { useFocusFirstError, useFocusOnChange, usePageTitle } from "../a11y";
 import { ApiError, listings } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { fieldErrors, formError } from "../auth/errors";
@@ -12,6 +13,7 @@ const PASSWORD_MAX = 128;
 const NAME_MAX = 60;
 
 export default function Account() {
+  usePageTitle("Your account");
   const { user } = useAuth();
   if (!user) return null;
   return (
@@ -28,13 +30,15 @@ export default function Account() {
   );
 }
 
-/** One form's state: busy, a message at the top, and per-field errors. */
+/** One form's state: busy, a message at the top, and per-field errors, the first of which gets focus. */
 function useFormState() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
-  return { busy, setBusy, error, setError, done, setDone, fields, setFields };
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstError(form, fields);
+  return { form, busy, setBusy, error, setError, done, setDone, fields, setFields };
 }
 
 function FormMessages({ error, done }: { error: string | null; done: string | null }) {
@@ -79,7 +83,7 @@ function ProfileForm({ displayName }: { displayName: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-labelledby="profile-title">
+    <form ref={f.form} onSubmit={onSubmit} noValidate aria-labelledby="profile-title">
       <h2 id="profile-title">Profile</h2>
       <FormMessages error={f.error} done={f.done} />
       <Field
@@ -137,7 +141,7 @@ function PasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-labelledby="password-title">
+    <form ref={f.form} onSubmit={onSubmit} noValidate aria-labelledby="password-title">
       <h2 id="password-title">Change password</h2>
       <FormMessages error={f.error} done={f.done} />
       <Field label="Current password" name="current_password" type="password" autoComplete="current-password" required error={f.fields.current_password} />
@@ -165,6 +169,9 @@ function DeleteAccount() {
   const navigate = useNavigate();
   const f = useFormState();
   const [confirming, setConfirming] = useState(false);
+  const start = useRef<HTMLButtonElement>(null);
+  // Opening focuses the password field (autoFocus); cancelling comes back here.
+  useFocusOnChange(confirming, () => (confirming ? null : start.current));
   const [count, setCount] = useState<number | null>(null);
 
   useEffect(() => {
@@ -213,11 +220,11 @@ function DeleteAccount() {
         This permanently deletes {what}. It can't be undone.
       </p>
       {!confirming ? (
-        <button type="button" className="danger" onClick={() => setConfirming(true)}>
+        <button ref={start} type="button" className="danger" onClick={() => setConfirming(true)}>
           Delete my account…
         </button>
       ) : (
-        <form onSubmit={onSubmit} noValidate aria-label="Confirm account deletion">
+        <form ref={f.form} onSubmit={onSubmit} noValidate aria-label="Confirm account deletion">
           <FormMessages error={f.error} done={null} />
           <Field
             label="Your password"

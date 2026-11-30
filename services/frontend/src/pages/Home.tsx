@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
+import { usePageTitle } from "../a11y";
+
 export default function Home() {
+  usePageTitle();
   const navigate = useNavigate();
   const location = useLocation();
   // A one-off message from the page that sent us here, e.g. after deleting an account.
@@ -18,7 +21,7 @@ export default function Home() {
     <section className="hero">
       <div>
         {notice && (
-          <p role="status" className="notice">
+          <p role="status" className="notice" data-page-focus>
             {notice}
           </p>
         )}

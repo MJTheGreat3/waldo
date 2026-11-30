@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
+import { useFocusOnChange, usePageTitle } from "../a11y";
 import { listings, type Listing } from "../api";
 import { formError } from "../auth/errors";
 import { formatDate, formatRange } from "../listings/dates";
@@ -20,10 +21,18 @@ const OWNER_NOTES: Partial<Record<Listing["status"], string>> = {
   removed: "A moderator removed this listing.",
 };
 
-function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: Listing) => void }) {
+type ActionsProps = { listing: Listing; onChange: (l: Listing) => void; onDone: (message: string) => void };
+
+const DONE = { publish: "Published. Anyone can find this listing now.", withdraw: "Withdrawn." };
+
+function OwnerActions({ listing, onChange, onDone }: ActionsProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const withdraw = useRef<HTMLButtonElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  // The button pressed is replaced, so focus follows to its counterpart.
+  useFocusOnChange(confirming, () => (confirming ? keep : withdraw).current);
 
   async function run(action: "publish" | "withdraw") {
     setBusy(true);
@@ -31,6 +40,7 @@ function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: L
     try {
       onChange(await listings[action](listing.id));
       setConfirming(false);
+      onDone(DONE[action]);
     } catch (err) {
       setError(formError(err));
     } finally {
@@ -73,12 +83,12 @@ function OwnerActions({ listing, onChange }: { listing: Listing; onChange: (l: L
           <button type="button" className="danger" disabled={busy} onClick={() => run("withdraw")}>
             Yes, withdraw
           </button>{" "}
-          <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>
+          <button ref={keep} type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>
             Keep it
           </button>
         </span>
       ) : (
-        <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(true)}>
+        <button ref={withdraw} type="button" className="secondary" disabled={busy} onClick={() => setConfirming(true)}>
           Withdraw
         </button>
       )}
@@ -90,6 +100,11 @@ export default function ListingDetail() {
   const { id = "" } = useParams();
   const location = useLocation();
   const { state, setListing } = useListing(id);
+  usePageTitle(state.status === "ready" ? state.listing.title : state.status === "missing" ? "Listing not found" : "Listing");
+  // After publishing or withdrawing, the button pressed is gone; focus moves to what happened.
+  const [done, setDone] = useState<string | null>(null);
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  useFocusOnChange(done, () => doneRef.current);
 
   if (state.status !== "ready") return <LoadProblem status={state.status} />;
   const { listing } = state;
@@ -100,7 +115,7 @@ export default function ListingDetail() {
   return (
     <article className="card wide">
       {created && (
-        <p role="status" className="notice">
+        <p role="status" className="notice" data-page-focus>
           Saved as a draft.
         </p>
       )}
@@ -109,8 +124,13 @@ export default function ListingDetail() {
         <KindBadge kind={listing.kind} /> <StatusBadge status={listing.status} />
       </p>
       <h1>{listing.title}</h1>
+      {done && (
+        <p ref={doneRef} role="status" className="notice">
+          {done}
+        </p>
+      )}
       {note && <p className="notice">{note}</p>}
-      {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} />}
+      {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} onDone={setDone} />}
       <PhotoGallery photos={listing.photos} title={listing.title} />
       <dl className="details">
         <dt>Category</dt>

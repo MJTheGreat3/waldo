@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 
+import { useFocusFirstError, usePageTitle } from "../a11y";
 import { useAuth } from "../auth/AuthContext";
 import { fieldErrors, formError } from "../auth/errors";
 import { safeNext } from "../auth/redirect";
@@ -22,12 +23,15 @@ function validate(email: string, password: string, displayName: string): Record<
 }
 
 export default function Register() {
+  usePageTitle("Create account");
   const { status, register } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const [error, setError] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
+  const form = useRef<HTMLFormElement>(null);
+  useFocusFirstError(form, fields);
   const [busy, setBusy] = useState(false);
 
   if (status === "signed-in") return <Navigate to={next} replace />;
@@ -65,7 +69,7 @@ export default function Register() {
           {error}
         </p>
       )}
-      <form onSubmit={onSubmit} noValidate>
+      <form ref={form} onSubmit={onSubmit} noValidate>
         <Field
           label="Name"
           name="display_name"

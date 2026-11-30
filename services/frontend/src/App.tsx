@@ -1,5 +1,7 @@
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 import { NavLink, Route, Routes } from "react-router";
+
+import { focusStatic, useFocusPageOnNavigate } from "./a11y";
 
 import { useAuth } from "./auth/AuthContext";
 import RequireAuth from "./auth/RequireAuth";
@@ -22,8 +24,21 @@ function signedIn(page: ReactElement) {
 
 export default function App() {
   const { status } = useAuth();
+  const main = useRef<HTMLElement>(null);
+  useFocusPageOnNavigate(main);
+
   return (
     <div className="layout">
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          event.preventDefault();
+          focusStatic(main.current);
+        }}
+      >
+        Skip to main content
+      </a>
       <header className="header">
         <NavLink to="/" className="brand">
           Waldo
@@ -44,7 +59,7 @@ export default function App() {
         </nav>
         <UserMenu />
       </header>
-      <main className="main">
+      <main id="main" className="main" ref={main} tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
