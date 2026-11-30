@@ -12,8 +12,17 @@ networkPolicy:
   # Namespace of the monitoring release, allowed to scrape /metrics. Empty to allow none.
   monitoringNamespace: monitoring
 
+# CPU autoscaling for the api and the matcher. The target is a share of the CPU request, so a
+# small request means a low absolute load triggers it. With it on, `replicas` below is only
+# the starting count: the Deployment omits it so an upgrade does not reset what the HPA chose.
 api:
   replicas: 1
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+    scaleDownStabilizationSeconds: 60
   # The kind cluster serves plain HTTP on localhost:8080. Set true behind TLS.
   cookieSecure: false
   resources:
@@ -37,6 +46,12 @@ worker:
 
 matcher:
   replicas: 1
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
+    scaleDownStabilizationSeconds: 60
   # The model uses about 200 MiB once loaded, and one core during an inference.
   resources:
     requests:

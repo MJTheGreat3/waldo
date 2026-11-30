@@ -10,5 +10,6 @@
       tags: [vault]
     - kind
     - kyverno
+    - metrics_server
     - jenkins
     - ngrok

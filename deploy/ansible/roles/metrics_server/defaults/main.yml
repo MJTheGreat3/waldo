@@ -1,0 +1,6 @@
+---
+# metrics-server gives the HPAs their CPU numbers (`kubectl top` too). It is part of the
+# cluster, not of a Waldo release, so provisioning installs it.
+metrics_server_manifest: "{{ role_path }}/../../../metrics-server/components.yaml"
+metrics_server_kube_context: kind-waldo
+metrics_server_timeout: 180s

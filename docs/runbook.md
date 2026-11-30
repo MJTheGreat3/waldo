@@ -115,6 +115,16 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - The "Waldo logs" dashboard (log volume by level, errors, requests by status, top and slowest routes, latest logs) is imported when Kibana starts. Its route panels use `waldo.route`, the route template, so one route is one row.
 - If Elasticsearch stays NotReady, read `kubectl -n logging logs statefulset/elasticsearch`. A StatefulSet does not replace a pod that never became Ready, even after a fixed upgrade, so run `kubectl -n logging delete pod elasticsearch-0`. If Filebeat shows no data, read `kubectl -n logging logs daemonset/filebeat`.
 
+## Autoscaling
+
+`provision.yml` installs metrics-server v0.9.1 from `deploy/metrics-server/components.yaml` (the `metrics_server` role), with `--kubelet-insecure-tls` because kind's kubelet certificate does not match the node address. The Waldo chart adds a HorizontalPodAutoscaler for the api (1 to 4 pods) and the matcher (1 to 3), both at 70% of the CPU request, with a 60 second scale-down delay so a demo shows the drop. The small profile turns them off.
+
+- Check the metrics: `kubectl --context kind-waldo top pods -n waldo`. Without metrics-server this fails and the HPAs show `<unknown>` targets.
+- Watch them: `kubectl --context kind-waldo -n waldo get hpa -w`.
+- The target is a share of the request, so the api (request 50m) scales at about 35m of CPU. That is on purpose for a one-machine demo, and it is why a load test reaches the maximum quickly.
+- With an HPA on, the Deployment has no `replicas` field, so `helm upgrade` leaves the count the HPA chose. `api.replicas` and `matcher.replicas` only matter when `autoscaling.enabled` is false.
+- Extra pods cost memory. At the maximum, at the usage measured on the server, the matcher adds about 0.4 GiB (two more pods at about 200 MiB) and the api about 0.25 GiB (three more at about 83 MiB).
+
 ## Vault
 
 The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.
