@@ -59,9 +59,10 @@ cd deploy/ansible
 ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
-This runs four roles, in order:
+This runs five roles, in order:
 
 - `colima`: installs Colima, Docker and buildx, starts the VM at the size above, makes `colima` the Docker context, and adds a login agent (`com.waldo.colima`) so the VM starts again after a reboot. A running VM is never restarted; if its size differs from the role, the playbook prints a warning and resizing is a manual `colima stop` and rerun.
+- `vault`: see Vault below.
 - `kind`: installs kind, kubectl and Helm, and creates the `waldo` cluster on the pinned node image if it does not exist. An existing cluster is never recreated, since that would delete its volumes.
 - `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt` (a build's stages, grouped, are on its Pipeline Overview page from the Pipeline Graph View plugin), and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
 - `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
@@ -113,6 +114,16 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - The limits add up to about 3.2 GiB (Elasticsearch 1.5 GiB with a 512 MB heap, Kibana 1.5 GiB, Filebeat 160 MiB). Measured with everything running: the logging stack used about 2.2 GiB, and the kind node 4.5 of 9.7 GiB.
 - The "Waldo logs" dashboard (log volume by level, errors, requests by status, top and slowest routes, latest logs) is imported when Kibana starts. Its route panels use `waldo.route`, the route template, so one route is one row.
 - If Elasticsearch stays NotReady, read `kubectl -n logging logs statefulset/elasticsearch`. A StatefulSet does not replace a pod that never became Ready, even after a fixed upgrade, so run `kubectl -n logging delete pod elasticsearch-0`. If Filebeat shows no data, read `kubectl -n logging logs daemonset/filebeat`.
+
+## Vault
+
+The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.
+
+- First run: it initialises Vault with one key share and saves the unseal key and root token in `~/.vault-secrets/init.json` (mode 600). Anyone who can read that file owns Vault, so it is never copied off this Mac.
+- The key-value store `waldo` holds `ci/dockerhub`, `ci/github` and `ci/cosign`. They are written from the same `~/.waldo-secrets.yml` as the Jenkins secrets, whenever that file is passed.
+- Two AppRoles log in: `jenkins` can read all of `waldo/ci/*`, and `ansible` can read only `waldo/ci/dockerhub`. Their role ids and secret ids are in `~/.vault-secrets/<role>-role-id` and `<role>-secret-id`. To rotate a secret id, delete its file and rerun the playbook.
+- After a reboot or a restart of the container Vault is sealed. Rerun `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault`, which unseals it. Until then Jenkins cannot read secrets.
+- Check it: `curl -s http://127.0.0.1:8200/v1/sys/health` shows `"sealed":false`.
 
 ## Troubleshooting
 

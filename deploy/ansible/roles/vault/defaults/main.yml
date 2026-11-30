@@ -1,0 +1,22 @@
+---
+# Vault holds the CI secrets (Docker Hub, GitHub, Cosign). It runs in Docker under Colima,
+# outside the kind cluster, so it survives a cluster rebuild and Jenkins can reach it first.
+vault_image: hashicorp/vault:2.2.2
+vault_container: waldo-vault
+vault_volume: waldo-vault-data
+vault_docker_context: colima
+# Published on the Mac's loopback only.
+vault_addr: http://127.0.0.1:8200
+vault_user_home: "{{ lookup('env', 'HOME') }}"
+vault_secrets_dir: "{{ vault_user_home }}/.vault-secrets"
+vault_mount: waldo
+
+# AppRoles: name -> policy. Jenkins reads every CI secret, Ansible only the Docker Hub one.
+vault_approles:
+  jenkins: ci-read
+  ansible: dockerhub-read
+
+# Same file and keys as the Jenkins role (-e @~/.waldo-secrets.yml): DOCKERHUB_USER,
+# DOCKERHUB_TOKEN, GITHUB_USER, GITHUB_TOKEN, COSIGN_KEY, COSIGN_PASSWORD.
+# Whatever is present is written to Vault; nothing is written when none is.
+vault_secrets: "{{ jenkins_secrets | default({}) }}"

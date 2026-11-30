@@ -1,0 +1,211 @@
+---
+- name: Create the directory for Vault's own keys
+  ansible.builtin.file:
+    path: "{{ vault_secrets_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: List the containers
+  ansible.builtin.command: docker ps -a --format '{{ '{{.Names}}' }}'
+  environment:
+    DOCKER_CONTEXT: "{{ vault_docker_context }}"
+  register: vault_containers
+  changed_when: false
+
+# One node with file storage and no TLS, reachable on 127.0.0.1 only. mlock is off
+# because the container does not have IPC_LOCK, and the VM has no swap.
+- name: Start Vault
+  ansible.builtin.command: >
+    docker run -d --name {{ vault_container }} --restart unless-stopped
+    -p 127.0.0.1:8200:8200 -v {{ vault_volume }}:/vault/file
+    -e 'VAULT_LOCAL_CONFIG={"storage":{"file":{"path":"/vault/file"}},"listener":{"tcp":{"address":"0.0.0.0:8200","tls_disable":true}},"disable_mlock":true,"ui":false,"api_addr":"{{ vault_addr }}"}'
+    {{ vault_image }} server
+  environment:
+    DOCKER_CONTEXT: "{{ vault_docker_context }}"
+  when: vault_container not in vault_containers.stdout_lines
+  changed_when: true
+
+- name: Make sure it is running
+  ansible.builtin.command: docker start {{ vault_container }}
+  environment:
+    DOCKER_CONTEXT: "{{ vault_docker_context }}"
+  changed_when: false
+
+# 501 not initialised, 503 sealed, 429 and 472/473 standby or recovery: all mean it is up.
+- name: Wait for Vault to answer
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    status_code: [200, 429, 472, 473, 501, 503]
+  register: vault_health
+  until: vault_health.status is defined and vault_health.status != -1
+  retries: 30
+  delay: 2
+
+# A single key share: the key and the root token sit in one file in this user's home,
+# like the other secrets on this Mac. Anyone who can read that file owns Vault.
+- name: Initialise Vault once
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/init"
+    method: PUT
+    body_format: json
+    body: { secret_shares: 1, secret_threshold: 1 }
+  register: vault_init
+  when: vault_health.status == 501
+  no_log: true
+
+- name: Save the unseal key and root token
+  ansible.builtin.copy:
+    dest: "{{ vault_secrets_dir }}/init.json"
+    content: "{{ {'unseal_key': vault_init.json.keys_base64[0], 'root_token': vault_init.json.root_token} | to_nice_json }}"
+    mode: "0600"
+  when: vault_health.status == 501
+  no_log: true
+
+- name: Read the saved keys
+  ansible.builtin.slurp:
+    src: "{{ vault_secrets_dir }}/init.json"
+  register: vault_init_file
+  no_log: true
+
+- name: Take the keys out of the file
+  ansible.builtin.set_fact:
+    vault_unseal_key: "{{ (vault_init_file.content | b64decode | from_json).unseal_key }}"
+    vault_root_token: "{{ (vault_init_file.content | b64decode | from_json).root_token }}"
+  no_log: true
+
+# Vault is sealed again after every restart of the container, so the playbook unseals it.
+- name: Unseal
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/unseal"
+    method: PUT
+    body_format: json
+    body: { key: "{{ vault_unseal_key }}" }
+  when: vault_health.status in [501, 503]
+  no_log: true
+
+- name: Read the mounts and auth methods
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/{{ item }}"
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+  loop: [mounts, auth]
+  register: vault_lists
+  no_log: true
+
+- name: Enable the key-value store
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/mounts/{{ vault_mount }}"
+    method: POST
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+    body_format: json
+    body: { type: kv, options: { version: "2" } }
+    status_code: 204
+  when: (vault_mount ~ '/') not in vault_lists.results[0].json.data
+  no_log: true
+
+- name: Enable AppRole login
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/auth/approle"
+    method: POST
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+    body_format: json
+    body: { type: approle }
+    status_code: 204
+  when: "'approle/' not in vault_lists.results[1].json.data"
+  no_log: true
+
+- name: Write the policies
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/policies/acl/{{ item }}"
+    method: PUT
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+    body_format: json
+    body: { policy: "{{ lookup('template', item ~ '.hcl.j2') }}" }
+    status_code: 204
+  loop: "{{ vault_approles.values() | unique | list }}"
+  no_log: true
+
+# Tokens last an hour and the secret id never expires, so a role can log in again for as
+# long as the server keeps its secret id file.
+- name: Create the AppRoles
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/approle/role/{{ item.key }}"
+    method: POST
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+    body_format: json
+    body:
+      token_policies: ["{{ item.value }}"]
+      token_ttl: 1h
+      token_max_ttl: 4h
+      secret_id_ttl: 0
+    status_code: 204
+  loop: "{{ vault_approles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+
+- name: Read the role ids
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/approle/role/{{ item.key }}/role-id"
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+  loop: "{{ vault_approles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: vault_role_ids
+  no_log: true
+
+- name: Save the role ids
+  ansible.builtin.copy:
+    dest: "{{ vault_secrets_dir }}/{{ item.item.key }}-role-id"
+    content: "{{ item.json.data.role_id }}"
+    mode: "0600"
+  loop: "{{ vault_role_ids.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  no_log: true
+
+# A secret id is made only when its file is missing. Delete the file and rerun to rotate it.
+- name: Make the secret ids
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/approle/role/{{ item.key }}/secret-id"
+    method: POST
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+  loop: "{{ vault_approles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: vault_secret_ids
+  when: not lookup('ansible.builtin.file', vault_secrets_dir ~ '/' ~ item.key ~ '-secret-id', errors='ignore')
+  no_log: true
+
+- name: Save the secret ids
+  ansible.builtin.copy:
+    dest: "{{ vault_secrets_dir }}/{{ item.item.key }}-secret-id"
+    content: "{{ item.json.data.secret_id }}"
+    mode: "0600"
+  loop: "{{ vault_secret_ids.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.json is defined
+  no_log: true
+
+- name: Write the CI secrets
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/{{ vault_mount }}/data/ci/{{ item.path }}"
+    method: POST
+    headers: { X-Vault-Token: "{{ vault_root_token }}" }
+    body_format: json
+    body:
+      data: "{{ item.data }}"
+  loop:
+    - path: dockerhub
+      data: { username: "{{ vault_secrets.DOCKERHUB_USER | default('') }}", token: "{{ vault_secrets.DOCKERHUB_TOKEN | default('') }}" }
+      present: "{{ 'DOCKERHUB_TOKEN' in vault_secrets }}"
+    - path: github
+      data: { username: "{{ vault_secrets.GITHUB_USER | default('') }}", token: "{{ vault_secrets.GITHUB_TOKEN | default('') }}" }
+      present: "{{ 'GITHUB_TOKEN' in vault_secrets }}"
+    - path: cosign
+      data: { key: "{{ vault_secrets.COSIGN_KEY | default('') }}", password: "{{ vault_secrets.COSIGN_PASSWORD | default('') }}" }
+      present: "{{ 'COSIGN_KEY' in vault_secrets }}"
+  loop_control:
+    label: "{{ item.path }}"
+  when: item.present | bool
+  no_log: true

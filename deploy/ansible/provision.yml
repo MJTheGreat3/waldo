@@ -6,6 +6,8 @@
   gather_facts: false
   roles:
     - colima
+    - role: vault
+      tags: [vault]
     - kind
     - kyverno
     - jenkins
