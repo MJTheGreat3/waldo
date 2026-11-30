@@ -1,0 +1,129 @@
+{{- with .Values.kibana }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "elk.labels" "kibana" | nindent 4 }}
+spec:
+  type: NodePort
+  selector: {{- include "elk.selector" "kibana" | nindent 4 }}
+  ports:
+    - name: http
+      port: 5601
+      nodePort: {{ .nodePort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kibana
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "elk.labels" "kibana" | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {{- include "elk.selector" "kibana" | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "elk.labels" "kibana" | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: kibana
+          image: {{ .image }}
+          env:
+            - { name: ELASTICSEARCH_HOSTS, value: "http://elasticsearch:9200" }
+            - { name: ELASTICSEARCH_USERNAME, value: kibana_waldo }
+            - name: ELASTICSEARCH_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: kibana-password }
+            - name: XPACK_SECURITY_ENCRYPTIONKEY
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: kibana-security-key }
+            - name: XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: kibana-objects-key }
+            - name: XPACK_REPORTING_ENCRYPTIONKEY
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: kibana-reporting-key }
+            # Lets the probes read /api/status without logging in.
+            - { name: STATUS_ALLOWANONYMOUS, value: "true" }
+            - { name: TELEMETRY_OPTIN, value: "false" }
+            - { name: NODE_OPTIONS, value: "--max-old-space-size={{ .nodeHeapMb }}" }
+          ports:
+            - containerPort: 5601
+          startupProbe:
+            httpGet: { path: /api/status, port: 5601 }
+            periodSeconds: 10
+            failureThreshold: 36
+          readinessProbe:
+            httpGet: { path: /api/status, port: 5601 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/status, port: 5601 }
+            periodSeconds: 30
+            failureThreshold: 5
+          {{- include "elk.containerSecurity" . | nindent 10 }}
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /usr/share/kibana/data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: data, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+---
+# Creates the data view once Kibana is up, so Discover opens on the logs.
+# It is a hook so that it runs after Kibana is ready; helm --wait would never
+# see Kibana ready if the Job were an ordinary resource that waits for it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kibana-data-view
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "elk.labels" "kibana-data-view" | nindent 4 }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels: {{- include "elk.labels" "kibana-data-view" | nindent 8 }}
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: data-view
+          image: {{ $.Values.elasticsearch.image }}
+          command: ["sh", "-c"]
+          env:
+            - name: ELASTIC_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: elastic-password }
+          args:
+            - |
+              # override replaces the data view if it exists, so a rerun is safe.
+              code=$(curl -s -o /dev/null -w '%{http_code}' -u "elastic:$ELASTIC_PASSWORD" \
+                -X POST http://kibana:5601/api/data_views/data_view \
+                -H 'kbn-xsrf: true' -H 'Content-Type: application/json' \
+                -d '{"data_view":{"id":"waldo-logs","title":"filebeat-*","name":"Waldo logs","timeFieldName":"@timestamp"},"override":true}')
+              echo "data view: HTTP $code"
+              [ "$code" = 200 ]
+          {{- include "elk.containerSecurity" . | nindent 10 }}
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+{{- end }}

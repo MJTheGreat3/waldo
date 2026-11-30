@@ -15,3 +15,9 @@ nodes:
         hostPort: 3000
         listenAddress: "0.0.0.0"
         protocol: TCP
+      # Kibana NodePort, reachable on the Mac at :5601. Like Grafana, only a new cluster
+      # picks this up; on an existing one use kubectl -n logging port-forward svc/kibana 5601.
+      - containerPort: 30561
+        hostPort: 5601
+        listenAddress: "0.0.0.0"
+        protocol: TCP

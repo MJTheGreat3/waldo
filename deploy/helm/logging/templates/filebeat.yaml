@@ -1,0 +1,95 @@
+{{- with .Values.filebeat }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: filebeat
+  namespace: {{ $.Release.Namespace }}
+---
+# add_kubernetes_metadata looks up the pod behind each log file.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: filebeat
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces, nodes]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: filebeat
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: filebeat
+subjects:
+  - kind: ServiceAccount
+    name: filebeat
+    namespace: {{ $.Release.Namespace }}
+---
+# Reads the container log files on the kind node. Root is needed for that,
+# and the files are mounted read-only.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: filebeat
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "elk.labels" "filebeat" | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "elk.selector" "filebeat" | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "elk.labels" "filebeat" | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/filebeat-config.yaml") $ | sha256sum }}
+    spec:
+      serviceAccountName: filebeat
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: filebeat
+          image: {{ .image }}
+          args:
+            - -c
+            - /etc/filebeat/filebeat.yml
+            - -e
+            - -E
+            - output.elasticsearch.username=filebeat_writer
+            - -E
+            - output.elasticsearch.password=$(FILEBEAT_PASSWORD)
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef: { fieldPath: spec.nodeName }
+            - name: FILEBEAT_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: elk-credentials, key: filebeat-password }
+          securityContext:
+            runAsUser: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources: {{- toYaml .resources | nindent 12 }}
+          volumeMounts:
+            - { name: config, mountPath: /etc/filebeat, readOnly: true }
+            - { name: data, mountPath: /usr/share/filebeat/data }
+            - { name: containers, mountPath: /var/log/containers, readOnly: true }
+            - { name: pods, mountPath: /var/log/pods, readOnly: true }
+      volumes:
+        - name: config
+          configMap: { name: filebeat-config }
+        # Filebeat remembers how far it has read in here. It starts over when the pod
+        # is replaced, which re-sends the logs the node still holds.
+        - { name: data, emptyDir: {} }
+        - name: containers
+          hostPath: { path: /var/log/containers }
+        - name: pods
+          hostPath: { path: /var/log/pods }
+{{- end }}

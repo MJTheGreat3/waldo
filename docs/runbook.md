@@ -102,6 +102,17 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - Alerts are rules in Prometheus (Alerts page): ServiceDown, DeploymentUnavailable, HighErrorRate, QueueBacklog, FailedJobs, MatcherModelNotReady and PodRestarting. There is no Alertmanager, so they only show on that page and in Grafana's alert list; nothing sends a notification.
 - Metrics are kept for two days, in a pod volume that is lost when the Prometheus pod is replaced. Reinstalling the monitoring release starts with no history.
 
+## Logs
+
+`site.yml` also installs Elasticsearch, Kibana and Filebeat in the `logging` namespace. The small profile (`-e helm_profile=small`) leaves them out; use `kubectl logs` there.
+
+- Kibana is at `http://localhost:5601` on a cluster created with the current `kind-config.yaml`. On an older cluster run `kubectl --context kind-waldo -n logging port-forward svc/kibana 5601`.
+- The user is `elastic`. The password is generated on first install: `kubectl --context kind-waldo -n logging get secret elk-credentials -o jsonpath='{.data.elastic-password}' | base64 -d`.
+- Filebeat ships the logs of the `waldo` namespace only. Each service logs one JSON object per line, which lands under `waldo.*` (`waldo.request_id`, `waldo.level`, `waldo.service`, `waldo.msg`). Open Discover on the "Waldo logs" data view and search `waldo.request_id : "<id>"` to follow one request.
+- Logs are deleted after two days by a lifecycle policy, and Elasticsearch keeps them on a 3 GiB volume that survives a reinstall.
+- The limits add up to about 2.7 GiB (Elasticsearch 1 GiB with a 512 MB heap, Kibana 1.5 GiB, Filebeat 160 MiB). With everything running the kind node grew by about 1.9 GiB when measured, from 3.2 to 5.1 GiB.
+- If Elasticsearch stays NotReady, read `kubectl -n logging logs statefulset/elasticsearch`. A StatefulSet does not replace a pod that never became Ready, even after a fixed upgrade, so run `kubectl -n logging delete pod elasticsearch-0`. If Filebeat shows no data, read `kubectl -n logging logs daemonset/filebeat`.
+
 ## Troubleshooting
 
 | Symptom | Fix |

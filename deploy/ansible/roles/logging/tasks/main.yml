@@ -1,0 +1,11 @@
+---
+- name: Helm upgrade --install logging
+  ansible.builtin.command: >
+    helm upgrade --install {{ logging_release }} {{ logging_chart_path }}
+    --kube-context {{ logging_kube_context }}
+    --namespace {{ logging_namespace }} --create-namespace
+    --set waldoNamespace={{ logging_waldo_namespace }}
+    --wait --timeout {{ logging_timeout }} --atomic
+  register: logging_result
+  changed_when: "'has been upgraded' in logging_result.stdout or 'has been installed' in logging_result.stdout"
+  when: logging_enabled | bool

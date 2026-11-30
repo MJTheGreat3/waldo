@@ -1,0 +1,42 @@
+# Ingress only, as in the monitoring namespace: Filebeat and Kibana have to reach
+# the API server and Elasticsearch, and the API server's address differs between CNIs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: elasticsearch
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {{- include "elk.selector" "elasticsearch" | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "elk.selector" "kibana" | nindent 14 }}
+        - podSelector:
+            matchLabels: {{- include "elk.selector" "filebeat" | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 9200 }
+---
+# Browsers reach Kibana through the NodePort, so the source is any address.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kibana
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels: {{- include "elk.selector" "kibana" | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - { protocol: TCP, port: 5601 }

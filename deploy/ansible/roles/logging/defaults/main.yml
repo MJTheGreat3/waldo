@@ -1,0 +1,11 @@
+---
+# Elasticsearch, Kibana and Filebeat in their own namespace. The reduced-resource
+# profile leaves them out (docs/resources.md): read logs with kubectl logs instead.
+logging_release: logging
+logging_namespace: logging
+logging_chart_path: "{{ playbook_dir }}/../helm/logging"
+logging_kube_context: kind-waldo
+logging_waldo_namespace: waldo
+logging_enabled: "{{ (helm_profile | default('')) != 'small' }}"
+# The first install pulls about 1.5 GB of images and Elasticsearch takes a while to start.
+logging_timeout: 600s
