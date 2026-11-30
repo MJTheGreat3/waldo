@@ -59,8 +59,9 @@ def test_the_served_model_passes_the_gate(real_report):
 def test_a_colour_only_model_fails_the_gate(tmp_path):
     report = evaluate(colour_only_model(tmp_path), HERE / "data")
     failures = check(report, json.loads(GATE.read_text()))
-    # Measured: recall@1 0.5 and AUC 0.86. Its margin passes (0.83): ImageNet
-    # normalisation spreads average colours apart, so the margin alone would not catch it.
+    # Measured on the 56 pairs: recall@1 0.25 and AUC 0.81. Its margin (0.61) passes:
+    # ImageNet normalisation spreads average colours apart, so the margin alone would not
+    # catch it.
     failed = {f.split()[0] for f in failures}
     assert {"recall_at_1", "auc"} <= failed, report
     # Different objects can score higher than the same object photographed again.
@@ -84,7 +85,8 @@ def test_a_model_whose_weights_do_not_match_its_manifest_is_not_scored(tmp_path)
 
 def test_every_pair_is_a_real_file():
     pairs = json.loads((HERE / "data" / "pairs.json").read_text())["pairs"]
-    assert len(pairs) >= 8
+    assert len(pairs) >= 50
+    assert {p["kind"] for p in pairs} == {"seed", "objectron"}
     for p in pairs:
         assert (HERE / "data" / p["lost"]).is_file() and (HERE / "data" / p["found"]).is_file()
         assert p["licence"]

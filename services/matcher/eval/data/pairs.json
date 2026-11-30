@@ -63,6 +63,438 @@
       "source": "skimage.data.gravel",
       "licence": "CC0, CC0Textures",
       "kind": "seed"
+    },
+    {
+      "id": "objectron-cup-batch-16-47",
+      "lost": "objectron/cup-batch-16-47-lost.jpg",
+      "found": "objectron/cup-batch-16-47-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-16/47, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-37-28",
+      "lost": "objectron/cup-batch-37-28-lost.jpg",
+      "found": "objectron/cup-batch-37-28-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-37/28, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-5-39",
+      "lost": "objectron/cup-batch-5-39-lost.jpg",
+      "found": "objectron/cup-batch-5-39-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-5/39, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-10-31",
+      "lost": "objectron/cup-batch-10-31-lost.jpg",
+      "found": "objectron/cup-batch-10-31-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-10/31, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-3-4",
+      "lost": "objectron/cup-batch-3-4-lost.jpg",
+      "found": "objectron/cup-batch-3-4-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-3/4, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-2-12",
+      "lost": "objectron/cup-batch-2-12-lost.jpg",
+      "found": "objectron/cup-batch-2-12-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-2/12, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-35-33",
+      "lost": "objectron/cup-batch-35-33-lost.jpg",
+      "found": "objectron/cup-batch-35-33-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-35/33, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-cup-batch-33-34",
+      "lost": "objectron/cup-batch-33-34-lost.jpg",
+      "found": "objectron/cup-batch-33-34-found.jpg",
+      "group": "cup",
+      "source": "Objectron video cup/batch-33/34, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-3-14",
+      "lost": "objectron/bottle-batch-3-14-lost.jpg",
+      "found": "objectron/bottle-batch-3-14-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-3/14, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-40-29",
+      "lost": "objectron/bottle-batch-40-29-lost.jpg",
+      "found": "objectron/bottle-batch-40-29-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-40/29, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-7-24",
+      "lost": "objectron/bottle-batch-7-24-lost.jpg",
+      "found": "objectron/bottle-batch-7-24-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-7/24, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-28-4",
+      "lost": "objectron/bottle-batch-28-4-lost.jpg",
+      "found": "objectron/bottle-batch-28-4-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-28/4, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-6-7",
+      "lost": "objectron/bottle-batch-6-7-lost.jpg",
+      "found": "objectron/bottle-batch-6-7-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-6/7, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-23-24",
+      "lost": "objectron/bottle-batch-23-24-lost.jpg",
+      "found": "objectron/bottle-batch-23-24-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-23/24, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-31-42",
+      "lost": "objectron/bottle-batch-31-42-lost.jpg",
+      "found": "objectron/bottle-batch-31-42-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-31/42, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-bottle-batch-6-14",
+      "lost": "objectron/bottle-batch-6-14-lost.jpg",
+      "found": "objectron/bottle-batch-6-14-found.jpg",
+      "group": "bottle",
+      "source": "Objectron video bottle/batch-6/14, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-14-30",
+      "lost": "objectron/shoe-batch-14-30-lost.jpg",
+      "found": "objectron/shoe-batch-14-30-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-14/30, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-2-13",
+      "lost": "objectron/shoe-batch-2-13-lost.jpg",
+      "found": "objectron/shoe-batch-2-13-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-2/13, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-30-39",
+      "lost": "objectron/shoe-batch-30-39-lost.jpg",
+      "found": "objectron/shoe-batch-30-39-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-30/39, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-9-25",
+      "lost": "objectron/shoe-batch-9-25-lost.jpg",
+      "found": "objectron/shoe-batch-9-25-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-9/25, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-18-36",
+      "lost": "objectron/shoe-batch-18-36-lost.jpg",
+      "found": "objectron/shoe-batch-18-36-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-18/36, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-9-1",
+      "lost": "objectron/shoe-batch-9-1-lost.jpg",
+      "found": "objectron/shoe-batch-9-1-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-9/1, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-46-8",
+      "lost": "objectron/shoe-batch-46-8-lost.jpg",
+      "found": "objectron/shoe-batch-46-8-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-46/8, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-shoe-batch-19-4",
+      "lost": "objectron/shoe-batch-19-4-lost.jpg",
+      "found": "objectron/shoe-batch-19-4-found.jpg",
+      "group": "shoe",
+      "source": "Objectron video shoe/batch-19/4, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-7-24",
+      "lost": "objectron/camera-batch-7-24-lost.jpg",
+      "found": "objectron/camera-batch-7-24-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-7/24, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-3-11",
+      "lost": "objectron/camera-batch-3-11-lost.jpg",
+      "found": "objectron/camera-batch-3-11-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-3/11, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-7-44",
+      "lost": "objectron/camera-batch-7-44-lost.jpg",
+      "found": "objectron/camera-batch-7-44-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-7/44, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-12-32",
+      "lost": "objectron/camera-batch-12-32-lost.jpg",
+      "found": "objectron/camera-batch-12-32-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-12/32, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-5-31",
+      "lost": "objectron/camera-batch-5-31-lost.jpg",
+      "found": "objectron/camera-batch-5-31-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-5/31, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-10-48",
+      "lost": "objectron/camera-batch-10-48-lost.jpg",
+      "found": "objectron/camera-batch-10-48-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-10/48, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-14-47",
+      "lost": "objectron/camera-batch-14-47-lost.jpg",
+      "found": "objectron/camera-batch-14-47-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-14/47, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-camera-batch-10-47",
+      "lost": "objectron/camera-batch-10-47-lost.jpg",
+      "found": "objectron/camera-batch-10-47-found.jpg",
+      "group": "camera",
+      "source": "Objectron video camera/batch-10/47, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-3-14",
+      "lost": "objectron/laptop-batch-3-14-lost.jpg",
+      "found": "objectron/laptop-batch-3-14-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-3/14, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-37-20",
+      "lost": "objectron/laptop-batch-37-20-lost.jpg",
+      "found": "objectron/laptop-batch-37-20-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-37/20, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-21-16",
+      "lost": "objectron/laptop-batch-21-16-lost.jpg",
+      "found": "objectron/laptop-batch-21-16-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-21/16, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-33-14",
+      "lost": "objectron/laptop-batch-33-14-lost.jpg",
+      "found": "objectron/laptop-batch-33-14-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-33/14, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-2-12",
+      "lost": "objectron/laptop-batch-2-12-lost.jpg",
+      "found": "objectron/laptop-batch-2-12-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-2/12, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-25-35",
+      "lost": "objectron/laptop-batch-25-35-lost.jpg",
+      "found": "objectron/laptop-batch-25-35-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-25/35, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-0-6",
+      "lost": "objectron/laptop-batch-0-6-lost.jpg",
+      "found": "objectron/laptop-batch-0-6-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-0/6, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-laptop-batch-26-10",
+      "lost": "objectron/laptop-batch-26-10-lost.jpg",
+      "found": "objectron/laptop-batch-26-10-found.jpg",
+      "group": "laptop",
+      "source": "Objectron video laptop/batch-26/10, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-20-35",
+      "lost": "objectron/book-batch-20-35-lost.jpg",
+      "found": "objectron/book-batch-20-35-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-20/35, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-6-16",
+      "lost": "objectron/book-batch-6-16-lost.jpg",
+      "found": "objectron/book-batch-6-16-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-6/16, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-31-44",
+      "lost": "objectron/book-batch-31-44-lost.jpg",
+      "found": "objectron/book-batch-31-44-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-31/44, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-12-11",
+      "lost": "objectron/book-batch-12-11-lost.jpg",
+      "found": "objectron/book-batch-12-11-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-12/11, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-19-19",
+      "lost": "objectron/book-batch-19-19-lost.jpg",
+      "found": "objectron/book-batch-19-19-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-19/19, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-22-27",
+      "lost": "objectron/book-batch-22-27-lost.jpg",
+      "found": "objectron/book-batch-22-27-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-22/27, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-34-44",
+      "lost": "objectron/book-batch-34-44-lost.jpg",
+      "found": "objectron/book-batch-34-44-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-34/44, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
+    },
+    {
+      "id": "objectron-book-batch-18-31",
+      "lost": "objectron/book-batch-18-31-lost.jpg",
+      "found": "objectron/book-batch-18-31-found.jpg",
+      "group": "book",
+      "source": "Objectron video book/batch-18/31, frames at 15% and 65%",
+      "licence": "C-UDA-1.0, Objectron (Google), see data/objectron/LICENSE",
+      "kind": "objectron"
     }
   ]
 }
