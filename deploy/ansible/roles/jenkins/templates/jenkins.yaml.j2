@@ -21,31 +21,20 @@ credentials:
       - credentials:
           - usernamePassword:
               scope: GLOBAL
-              id: dockerhub
-              description: Docker Hub user and access token
-              username: "${DOCKERHUB_USER:-unset}"
-              password: "${DOCKERHUB_TOKEN:-unset}"
-          - usernamePassword:
-              scope: GLOBAL
               id: github
               description: GitHub token for branch scanning and commit status
               username: "${GITHUB_USER:-unset}"
               password: "${GITHUB_TOKEN:-unset}"
-{% if jenkins_cosign_key.stat.exists %}
-          # readFileBase64 keeps the PEM byte for byte. ${base64:${COSIGN_KEY}}
-          # does not: JCasC ends up base64-decoding the raw PEM instead.
-          - file:
+{% if jenkins_vault_login.results | map(attribute='stat.exists') | min %}
+          # Docker Hub and Cosign secrets are read from Vault by the pipeline (ADR-010).
+          - vaultAppRoleCredential:
               scope: GLOBAL
-              id: cosign-key
-              description: Cosign private key for signing images
-              fileName: cosign.key
-              secretBytes: "${readFileBase64:{{ jenkins_secrets_dir }}/COSIGN_KEY}"
+              id: vault-jenkins
+              description: Vault AppRole for the pipeline
+              path: approle
+              roleId: "${readFile:{{ vault_secrets_dir }}/jenkins-role-id}"
+              secretId: "${readFile:{{ vault_secrets_dir }}/jenkins-secret-id}"
 {% endif %}
-          - string:
-              scope: GLOBAL
-              id: cosign-password
-              description: Password of the Cosign private key
-              secret: "${COSIGN_PASSWORD:-unset}"
           - string:
               scope: GLOBAL
               id: github-webhook-secret
@@ -53,6 +42,14 @@ credentials:
               secret: "${GITHUB_WEBHOOK_SECRET}"
 
 unclassified:
+{% if jenkins_vault_login.results | map(attribute='stat.exists') | min %}
+  hashicorpVault:
+    configuration:
+      vaultUrl: "{{ jenkins_vault_addr }}"
+      vaultCredentialId: vault-jenkins
+      engineVersion: 2
+      skipSslVerification: false
+{% endif %}
   location:
     url: "{{ jenkins_url }}"
   gitHubPluginConfig:

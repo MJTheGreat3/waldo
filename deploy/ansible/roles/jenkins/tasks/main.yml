@@ -24,15 +24,23 @@
   loop: [JENKINS_ADMIN_PASSWORD, GITHUB_WEBHOOK_SECRET]
   notify: Restart jenkins
 
+# Only the GitHub login is still a file. Docker Hub and Cosign are in Vault.
 - name: Write provided secrets
   ansible.builtin.copy:
     dest: "{{ jenkins_secrets_dir }}/{{ item.key }}"
     content: "{{ item.value }}"
     mode: "0600"
-  loop: "{{ jenkins_secrets | dict2items }}"
+  loop: "{{ jenkins_secrets | dict2items | selectattr('key', 'match', '^GITHUB_') | list }}"
   loop_control:
     label: "{{ item.key }}"
   no_log: true
+  notify: Restart jenkins
+
+- name: Remove the secret files that moved to Vault
+  ansible.builtin.file:
+    path: "{{ jenkins_secrets_dir }}/{{ item }}"
+    state: absent
+  loop: [DOCKERHUB_USER, DOCKERHUB_TOKEN, COSIGN_KEY, COSIGN_PASSWORD]
   notify: Restart jenkins
 
 - name: Download the plugin installation manager
@@ -57,13 +65,13 @@
   when: plugin_list.changed
   notify: Restart jenkins
 
-# The Cosign key is a file credential. It is only defined when its secret file
-# exists, because JCasC fails to load the whole configuration if a file it reads
-# is missing.
-- name: Check for the Cosign key
+# The Vault login is only defined when the vault role has written its files, because JCasC
+# fails to load the whole configuration if a file it reads is missing.
+- name: Check for the Jenkins AppRole files
   ansible.builtin.stat:
-    path: "{{ jenkins_secrets_dir }}/COSIGN_KEY"
-  register: jenkins_cosign_key
+    path: "{{ vault_secrets_dir }}/jenkins-{{ item }}"
+  loop: [role-id, secret-id]
+  register: jenkins_vault_login
 
 - name: Write configuration as code
   ansible.builtin.template:
