@@ -228,6 +228,9 @@ pipeline {
                 -e S3_ACCESS_KEY=waldo -e S3_SECRET_KEY=waldo-local-only \
                 "waldo-api:$id" pytest -q -m integration -rs > reports/integration-api.txt 2>&1 || rc=$?
               cat reports/integration-api.txt
+              docker run --rm --network "$id" \
+                -e DATABASE_URL="postgresql://waldo:waldo@$id-pg:5432/waldo" \
+                "waldo-api:$id" alembic upgrade head || rc=$?
               docker build --target test --build-context common=services/common -t "waldo-worker:$id" services/worker
               docker run --rm --network "$id" \
                 -e DATABASE_URL="postgresql://waldo:waldo@$id-pg:5432/waldo" \
