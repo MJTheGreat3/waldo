@@ -25,13 +25,12 @@
   changed_when: "'Downloaded newer image' in vault_pull.stdout"
   when: vault_container not in vault_containers.stdout_lines
 
-# One node with file storage and no TLS, reachable on 127.0.0.1 only. mlock is off
-# because the container does not have IPC_LOCK, and the VM has no swap.
+# The server's settings are vault_server_config in the role's defaults.
 - name: Start Vault
   ansible.builtin.command: >
     docker run -d --name {{ vault_container }} --restart unless-stopped
     -p 127.0.0.1:8200:8200 -v {{ vault_volume }}:/vault/file
-    -e 'VAULT_LOCAL_CONFIG={"storage":{"file":{"path":"/vault/file"}},"listener":{"tcp":{"address":"0.0.0.0:8200","tls_disable":true}},"disable_mlock":true,"ui":false,"api_addr":"{{ vault_addr }}"}'
+    -e 'VAULT_LOCAL_CONFIG={{ vault_server_config | to_json }}'
     {{ vault_image }} server
   environment:
     DOCKER_CONTEXT: "{{ vault_docker_context }}"

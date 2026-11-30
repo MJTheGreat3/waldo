@@ -5,6 +5,6 @@
   hosts: server
   gather_facts: false
   roles:
-    - helm_deploy
-    - monitoring
-    - logging
+    - { role: helm_deploy, tags: [helm_deploy] }
+    - { role: monitoring, tags: [monitoring] }
+    - { role: logging, tags: [logging] }

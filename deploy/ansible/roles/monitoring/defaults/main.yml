@@ -4,5 +4,5 @@ monitoring_release: monitoring
 monitoring_namespace: monitoring
 monitoring_chart_path: "{{ playbook_dir }}/../helm/monitoring"
 monitoring_waldo_namespace: waldo
-monitoring_kube_context: kind-waldo
+monitoring_kube_context: "{{ waldo_kube_context }}"
 monitoring_timeout: 300s

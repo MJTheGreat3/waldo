@@ -32,8 +32,8 @@ credentials:
               id: vault-jenkins
               description: Vault AppRole for the pipeline
               path: approle
-              roleId: "${readFile:{{ vault_secrets_dir }}/jenkins-role-id}"
-              secretId: "${readFile:{{ vault_secrets_dir }}/jenkins-secret-id}"
+              roleId: "${readFile:{{ jenkins_vault_secrets_dir }}/jenkins-role-id}"
+              secretId: "${readFile:{{ jenkins_vault_secrets_dir }}/jenkins-secret-id}"
 {% endif %}
           - string:
               scope: GLOBAL
@@ -64,9 +64,9 @@ jobs:
             source {
               github {
                 id('waldo-github')
-                repoOwner('{{ github_owner }}')
-                repository('{{ github_repo }}')
-                repositoryUrl('https://github.com/{{ github_owner }}/{{ github_repo }}')
+                repoOwner('{{ jenkins_github_owner }}')
+                repository('{{ jenkins_github_repo }}')
+                repositoryUrl('https://github.com/{{ jenkins_github_owner }}/{{ jenkins_github_repo }}')
                 configuredByUrl(false)
                 credentialsId('github')
                 traits {

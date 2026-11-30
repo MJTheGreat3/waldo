@@ -5,6 +5,6 @@
 kyverno_chart_repo: https://kyverno.github.io/kyverno/
 kyverno_chart_version: "3.10.0"
 kyverno_release: kyverno
-kyverno_namespace: kyverno
-kyverno_kube_context: kind-waldo
+kyverno_namespace: "{{ waldo_kyverno_namespace }}"
+kyverno_kube_context: "{{ waldo_kube_context }}"
 kyverno_timeout: 5m

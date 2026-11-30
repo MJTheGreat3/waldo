@@ -4,11 +4,18 @@
 vault_image: hashicorp/vault:2.2.2
 vault_container: waldo-vault
 vault_volume: waldo-vault-data
-vault_docker_context: colima
-# Published on the Mac's loopback only.
-vault_addr: http://127.0.0.1:8200
-vault_user_home: "{{ lookup('env', 'HOME') }}"
-vault_secrets_dir: "{{ vault_user_home }}/.vault-secrets"
+vault_docker_context: "{{ waldo_docker_context }}"
+# One node with file storage and no TLS, reachable on the Mac's loopback only. mlock is off
+# because the container does not have IPC_LOCK, and the VM has no swap.
+vault_server_config:
+  storage: { file: { path: /vault/file } }
+  listener: { tcp: { address: "0.0.0.0:8200", tls_disable: true } }
+  disable_mlock: true
+  ui: false
+  api_addr: "{{ vault_addr }}"
+
+vault_addr: "{{ waldo_vault_addr }}"
+vault_secrets_dir: "{{ waldo_vault_secrets_dir }}"
 vault_mount: waldo
 
 # AppRoles: name -> policy. Jenkins reads every CI secret, Ansible only the Docker Hub one.

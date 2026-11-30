@@ -6,93 +6,100 @@
 
 - name: Look for the Ansible AppRole files
   ansible.builtin.stat:
-    path: "{{ vault_secrets_dir }}/ansible-{{ item }}"
+    path: "{{ helm_deploy_vault_secrets_dir }}/ansible-{{ item }}"
   loop: [role-id, secret-id]
-  register: vault_login_files
-  when: dockerhub_token | length == 0
+  register: helm_deploy_vault_login_files
+  when: helm_deploy_dockerhub_token | length == 0
 
 - name: Log in to Vault
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/auth/approle/login"
+    url: "{{ helm_deploy_vault_addr }}/v1/auth/approle/login"
     method: POST
     body_format: json
     body:
-      role_id: "{{ lookup('ansible.builtin.file', vault_secrets_dir ~ '/ansible-role-id') }}"
-      secret_id: "{{ lookup('ansible.builtin.file', vault_secrets_dir ~ '/ansible-secret-id') }}"
-  register: vault_login
+      role_id: "{{ lookup('ansible.builtin.file', helm_deploy_vault_secrets_dir ~ '/ansible-role-id') }}"
+      secret_id: "{{ lookup('ansible.builtin.file', helm_deploy_vault_secrets_dir ~ '/ansible-secret-id') }}"
+  register: helm_deploy_vault_login
   when:
-    - dockerhub_token | length == 0
-    - vault_login_files.results | map(attribute='stat.exists') | min
+    - helm_deploy_dockerhub_token | length == 0
+    - helm_deploy_vault_login_files.results | map(attribute='stat.exists') | min
   no_log: true
 
 - name: Read the Docker Hub token from Vault
   ansible.builtin.uri:
-    url: "{{ vault_addr }}/v1/waldo/data/ci/dockerhub"
-    headers: { X-Vault-Token: "{{ vault_login.json.auth.client_token }}" }
-  register: vault_dockerhub
-  when: vault_login is not skipped
+    url: "{{ helm_deploy_vault_addr }}/v1/waldo/data/ci/dockerhub"
+    headers: { X-Vault-Token: "{{ helm_deploy_vault_login.json.auth.client_token }}" }
+  register: helm_deploy_vault_dockerhub
+  when: helm_deploy_vault_login is not skipped
   no_log: true
 
 - name: Use the token from Vault
   ansible.builtin.set_fact:
-    dockerhub_token: "{{ vault_dockerhub.json.data.data.token }}"
-  when: vault_dockerhub is not skipped
+    helm_deploy_dockerhub_token: "{{ helm_deploy_vault_dockerhub.json.data.data.token }}"
+  when: helm_deploy_vault_dockerhub is not skipped
   no_log: true
 
 - name: Look for the Kyverno registry Secret
   ansible.builtin.command: >
-    kubectl --context {{ kube_context }} -n {{ kyverno_namespace }}
-    get secret {{ kyverno_registry_secret }} --ignore-not-found --output name
-  register: kyverno_registry_secret_found
+    kubectl --context {{ helm_deploy_kube_context }} -n {{ helm_deploy_kyverno_namespace }}
+    get secret {{ helm_deploy_kyverno_registry_secret }} --ignore-not-found --output name
+  register: helm_deploy_registry_secret_found
   changed_when: false
 
 # verify-waldo-images names this Secret. Without it the policy cannot log in to
 # Docker Hub, and with failurePolicy Fail every pod in the waldo namespace is refused.
 - name: Require Docker Hub credentials for Kyverno
   ansible.builtin.assert:
-    that: (dockerhub_token | length > 0) or (kyverno_registry_secret_found.stdout | length > 0)
+    that: (helm_deploy_dockerhub_token | length > 0) or (helm_deploy_registry_secret_found.stdout | length > 0)
     fail_msg: >-
-      Kyverno needs the Secret {{ kyverno_registry_secret }} in {{ kyverno_namespace }}.
+      Kyverno needs the Secret {{ helm_deploy_kyverno_registry_secret }} in {{ helm_deploy_kyverno_namespace }}.
       Unseal Vault (the ansible AppRole reads the token) or run with DOCKERHUB_PSW set to a Docker Hub access token.
 
 # Written on every deploy, so a rotated token reaches Kyverno without a reprovision.
 - name: Give Kyverno the Docker Hub login
-  ansible.builtin.command: kubectl --context {{ kube_context }} apply -f -
+  ansible.builtin.command: kubectl --context {{ helm_deploy_kube_context }} apply -f -
   args:
     stdin: |
       apiVersion: v1
       kind: Secret
       metadata:
-        name: {{ kyverno_registry_secret }}
-        namespace: {{ kyverno_namespace }}
+        name: {{ helm_deploy_kyverno_registry_secret }}
+        namespace: {{ helm_deploy_kyverno_namespace }}
       type: kubernetes.io/dockerconfigjson
       data:
-        .dockerconfigjson: {{ {'auths': {'https://index.docker.io/v1/': {'username': dockerhub_user, 'password': dockerhub_token, 'auth': (dockerhub_user ~ ':' ~ dockerhub_token) | b64encode}}} | to_json | b64encode }}
-  register: kyverno_registry_apply
-  changed_when: "'created' in kyverno_registry_apply.stdout or 'configured' in kyverno_registry_apply.stdout"
-  when: dockerhub_token | length > 0
+        .dockerconfigjson: {{ helm_deploy_dockerconfig | to_json | b64encode }}
+  vars:
+    helm_deploy_dockerconfig:
+      auths:
+        https://index.docker.io/v1/:
+          username: "{{ dockerhub_user }}"
+          password: "{{ helm_deploy_dockerhub_token }}"
+          auth: "{{ (dockerhub_user ~ ':' ~ helm_deploy_dockerhub_token) | b64encode }}"
+  register: helm_deploy_registry_apply
+  changed_when: "'created' in helm_deploy_registry_apply.stdout or 'configured' in helm_deploy_registry_apply.stdout"
+  when: helm_deploy_dockerhub_token | length > 0
   no_log: true
 
 - name: Apply the Kyverno policies
   ansible.builtin.command: >
-    kubectl --context {{ kube_context }} apply -f {{ kyverno_policies_path }}
-  register: kyverno_apply
-  changed_when: "'created' in kyverno_apply.stdout or 'configured' in kyverno_apply.stdout"
+    kubectl --context {{ helm_deploy_kube_context }} apply -f {{ helm_deploy_kyverno_policies_path }}
+  register: helm_deploy_policies_apply
+  changed_when: "'created' in helm_deploy_policies_apply.stdout or 'configured' in helm_deploy_policies_apply.stdout"
 
 - name: Helm upgrade --install
   ansible.builtin.command: >
-    helm upgrade --install {{ helm_release }} {{ helm_chart_path }}
-    --kube-context {{ kube_context }}
-    --namespace {{ helm_namespace }} --create-namespace
+    helm upgrade --install {{ helm_deploy_release }} {{ helm_deploy_chart_path }}
+    --kube-context {{ helm_deploy_kube_context }}
+    --namespace {{ helm_deploy_namespace }} --create-namespace
     --set image.registry={{ dockerhub_user }}
     --set image.tag={{ image_tag }}
-    {{ '-f ' ~ helm_chart_path ~ '/values-' ~ helm_profile ~ '.yaml' if helm_profile else '' }}
-    --wait --timeout {{ rollout_timeout }} --atomic
-  register: helm_result
-  changed_when: "'has been upgraded' in helm_result.stdout or 'has been installed' in helm_result.stdout"
+    {{ '-f ' ~ helm_deploy_chart_path ~ '/values-' ~ helm_profile ~ '.yaml' if helm_profile else '' }}
+    --wait --timeout {{ helm_deploy_rollout_timeout }} --atomic
+  register: helm_deploy_result
+  changed_when: "'has been upgraded' in helm_deploy_result.stdout or 'has been installed' in helm_deploy_result.stdout"
 
 - name: Wait for every Waldo deployment to roll out
   ansible.builtin.command: >
-    kubectl --context {{ kube_context }} -n {{ helm_namespace }}
-    rollout status deployment -l app.kubernetes.io/part-of=waldo --timeout={{ rollout_timeout }}
+    kubectl --context {{ helm_deploy_kube_context }} -n {{ helm_deploy_namespace }}
+    rollout status deployment -l app.kubernetes.io/part-of=waldo --timeout={{ helm_deploy_rollout_timeout }}
   changed_when: false
