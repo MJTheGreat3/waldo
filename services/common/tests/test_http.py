@@ -45,3 +45,11 @@ def test_quiet_routes_are_not_logged(client, caplog):
     client.get("/items/1")
     paths = [r.path for r in caplog.records if r.name == "waldo.http"]
     assert paths == ["/items/1"]
+
+
+def test_request_log_has_the_route_template(client, caplog):
+    caplog.set_level("INFO", logger="waldo.http")
+    client.get("/items/42")
+    (record,) = [r for r in caplog.records if r.name == "waldo.http"]
+    assert record.path == "/items/42"
+    assert record.route == "/items/{item_id}"

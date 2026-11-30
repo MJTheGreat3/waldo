@@ -6,8 +6,9 @@ elasticsearch:
   heap: 512m
   storage: 3Gi
   resources:
-    requests: { cpu: 100m, memory: 896Mi }
-    limits: { cpu: "1", memory: 1Gi }
+    # The working set was 1023 MiB against a 1Gi limit, with a 512 MB heap.
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { cpu: "1", memory: 1536Mi }
 
 kibana:
   image: docker.elastic.co/kibana/kibana:9.5.6

@@ -14,8 +14,9 @@ grafana:
   # Reachable on the Mac at :3000 through the kind port mapping (deploy/kind/kind-config.yaml).
   nodePort: 30300
   resources:
-    requests: { cpu: 25m, memory: 96Mi }
-    limits: { cpu: 300m, memory: 256Mi }
+    # 256Mi was not enough: it was killed for memory while loading the dashboards.
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { cpu: 300m, memory: 512Mi }
 
 kubeStateMetrics:
   image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0

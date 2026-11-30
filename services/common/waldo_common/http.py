@@ -45,6 +45,8 @@ def instrument(app: FastAPI, quiet: tuple[str, ...] = ("/health", "/metrics")) -
                     extra={
                         "method": request.method,
                         "path": request.url.path,
+                        # The template, so one route is one value in dashboards: /listings/{listing_id}.
+                        "route": route,
                         "status": status,
                         "duration_ms": round(elapsed * 1000, 1),
                     },

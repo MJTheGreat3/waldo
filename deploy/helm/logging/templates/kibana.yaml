@@ -80,7 +80,8 @@ spec:
         - { name: data, emptyDir: {} }
         - { name: tmp, emptyDir: {} }
 ---
-# Creates the data view once Kibana is up, so Discover opens on the logs.
+# Creates the data view and imports the dashboard once Kibana is up, so Discover opens
+# on the logs and the dashboard is there.
 # It is a hook so that it runs after Kibana is ready; helm --wait would never
 # see Kibana ready if the Job were an ordinary resource that waits for it.
 apiVersion: batch/v1
@@ -122,8 +123,20 @@ spec:
                 -d '{"data_view":{"id":"waldo-logs","title":"filebeat-*","name":"Waldo logs","timeFieldName":"@timestamp"},"override":true}')
               echo "data view: HTTP $code"
               [ "$code" = 200 ]
+              # overwrite replaces the dashboard and its panels, so a rerun is safe.
+              curl -s -u "elastic:$ELASTIC_PASSWORD" -X POST 'http://kibana:5601/api/saved_objects/_import?overwrite=true' \
+                -H 'kbn-xsrf: true' -F file=@/dashboards/waldo-logs.ndjson | tee /tmp/import.json
+              echo
+              grep -q '"success":true' /tmp/import.json
           {{- include "elk.containerSecurity" . | nindent 10 }}
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 100m, memory: 64Mi }
+          volumeMounts:
+            - { name: dashboards, mountPath: /dashboards, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: dashboards
+          configMap: { name: kibana-dashboards }
+        - { name: tmp, emptyDir: {} }
 {{- end }}
