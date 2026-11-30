@@ -122,6 +122,21 @@ services:
 
   # Integration tests for the api against the stack's Postgres and Redis.
   # Not started by `up`; run with `make test-integration`.
+  # The worker's matching job against the migrated database; its rows are cleaned up.
+  worker-test:
+    profiles: [test]
+    build:
+      context: ./services/worker
+      target: test
+      additional_contexts:
+        common: ./services/common
+    command: ["pytest", "-q", "-m", "integration"]
+    environment:
+      DATABASE_URL: postgresql://waldo:${POSTGRES_PASSWORD:-waldo}@postgres:5432/waldo
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   api-test:
     profiles: [test]
     build:
@@ -157,9 +172,18 @@ services:
       <<: *python-env
       REDIS_URL: redis://redis:6379/0
       MATCHER_URL: http://matcher:8001
+      DATABASE_URL: postgresql://waldo:${POSTGRES_PASSWORD:-waldo}@postgres:5432/waldo
+      S3_ENDPOINT: http://storage:8333
+      S3_BUCKET: ${S3_BUCKET:-waldo-images}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-waldo}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-waldo-local-only}
     depends_on:
       redis:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
 
   matcher:
     build:

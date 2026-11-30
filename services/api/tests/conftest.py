@@ -6,6 +6,7 @@ import pytest
 from app import main
 from app.accounts.deps import get_redis, get_repo
 from app.listings.routes import get_listings
+from app.matching import get_match_queue
 from app.photos.deps import get_photos
 from app.photos.storage import get_store
 from app.settings import get_settings
@@ -22,6 +23,7 @@ def backend():
     overrides[get_store] = lambda: b.store
     overrides[get_redis] = lambda: b.redis
     overrides[get_settings] = lambda: b.settings
+    overrides[get_match_queue] = lambda: b.matching
     yield b
     overrides.clear()
 

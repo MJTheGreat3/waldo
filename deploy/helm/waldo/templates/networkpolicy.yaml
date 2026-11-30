@@ -78,6 +78,10 @@ spec:
     - to: {{- include "waldo.peer" "postgres" | nindent 8 }}
       ports:
         - { protocol: TCP, port: 5432 }
+    # Reads photos to embed them.
+    - to: {{- include "waldo.peer" "storage" | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8333 }
     {{- include "waldo.dnsEgress" . | nindent 4 }}
 ---
 apiVersion: networking.k8s.io/v1
@@ -140,6 +144,9 @@ spec:
   policyTypes: [Ingress, Egress]
   ingress:
     - from: {{- include "waldo.peer" "api" | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 8333 }
+    - from: {{- include "waldo.peer" "worker" | nindent 8 }}
       ports:
         - { protocol: TCP, port: 8333 }
     - from: {{- include "waldo.peer" "storage-bucket" | nindent 8 }}

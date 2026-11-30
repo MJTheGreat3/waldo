@@ -1,3 +1,7 @@
 rq==3.0.1
 redis==8.2.0
 prometheus-client==0.26.0
+# Matching jobs: the database, photo storage (same pins as the api).
+psycopg[binary]==3.3.9
+boto3==1.44.3
+botocore==1.44.3

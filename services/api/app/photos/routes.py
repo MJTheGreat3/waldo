@@ -12,7 +12,7 @@ from app.accounts.deps import current_user, get_redis, optional_session
 from app.accounts.ratelimit import allow
 from app.accounts.sessions import Session
 from app.listings import lifecycle
-from app.listings.routes import Repo, can_view, owned
+from app.listings.routes import Matching, Repo, can_view, owned
 from app.listings.schemas import PhotoOut
 from app.models import Listing, ListingPhoto, User
 from app.photos import images
@@ -56,6 +56,7 @@ async def upload_photo(
     store: Store,
     redis: Annotated[Redis, Depends(get_redis)],
     settings: Annotated[Settings, Depends(get_settings)],
+    matching: Matching,
 ) -> PhotoOut:
     listing = await owned(repo, listing_id, user)
     _editable(listing)
@@ -110,6 +111,8 @@ async def upload_photo(
         extra={"listing_id": str(listing.id), "photo_id": str(photo.id),
                "bytes": photo.size_bytes},
     )
+    if listing.status == "active":
+        await matching.listing_changed(listing.id)
     return PhotoOut.of(photo)
 
 
@@ -121,6 +124,7 @@ async def delete_photo(
     repo: Repo,
     photos: Photos,
     store: Store,
+    matching: Matching,
 ) -> Response:
     listing = await owned(repo, listing_id, user)
     photo = await photos.get(photo_id)
@@ -134,6 +138,8 @@ async def delete_photo(
     await photos.delete(photo)
     await _remove_objects(store, photo_id)
     log.info("photo deleted", extra={"listing_id": str(listing.id), "photo_id": str(photo_id)})
+    if listing.status == "active":
+        await matching.listing_changed(listing.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

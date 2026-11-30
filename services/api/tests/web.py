@@ -13,7 +13,13 @@ from PIL import Image
 
 from app import main
 from app.settings import Settings
-from tests.fakes import InMemoryListings, InMemoryPhotos, InMemoryStore, InMemoryUsers
+from tests.fakes import (
+    InMemoryListings,
+    InMemoryPhotos,
+    InMemoryStore,
+    InMemoryUsers,
+    RecordingMatchQueue,
+)
 
 NOW = datetime.now(UTC)
 LOST_BOTTLE = {
@@ -36,6 +42,7 @@ class Backend:
     photos: InMemoryPhotos = field(default_factory=InMemoryPhotos)
     store: InMemoryStore = field(default_factory=InMemoryStore)
     redis: FakeAsyncRedis = field(default_factory=FakeAsyncRedis)
+    matching: RecordingMatchQueue = field(default_factory=RecordingMatchQueue)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
     def __post_init__(self):

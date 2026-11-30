@@ -21,6 +21,7 @@ from app.listings.schemas import (
     ListingPatch,
     PhotoOut,
 )
+from app.matching import MatchQueue, get_match_queue
 from app.models import Listing, ListingPhoto, User
 from app.photos.deps import Photos
 
@@ -33,6 +34,7 @@ def get_listings(db: Annotated[AsyncSession, Depends(get_db)]) -> ListingReposit
 
 
 Repo = Annotated[ListingRepository, Depends(get_listings)]
+Matching = Annotated[MatchQueue, Depends(get_match_queue)]
 CurrentUser = Annotated[User, Depends(current_user)]
 
 NOT_FOUND = "Listing not found"
@@ -107,7 +109,12 @@ async def get_listing(
 
 @router.patch("/listings/{listing_id}")
 async def edit_listing(
-    listing_id: uuid.UUID, body: ListingPatch, user: CurrentUser, repo: Repo, photos: Photos
+    listing_id: uuid.UUID,
+    body: ListingPatch,
+    user: CurrentUser,
+    repo: Repo,
+    photos: Photos,
+    matching: Matching,
 ) -> ListingOut:
     listing = await owned(repo, listing_id, user)
     if listing.status not in lifecycle.EDITABLE:
@@ -125,11 +132,19 @@ async def edit_listing(
             "The start of the date range must be before its end",
         )
     listing = await repo.update(listing, changes)
+    # Category, area and dates are matching signals; a draft is matched when published.
+    if changes and listing.status == "active":
+        await matching.listing_changed(listing.id)
     return await _with_photos(listing, user.id, photos)
 
 
 async def _act(
-    action: str, listing_id: uuid.UUID, user: User, repo: ListingRepository, photos: Photos
+    action: str,
+    listing_id: uuid.UUID,
+    user: User,
+    repo: ListingRepository,
+    photos: Photos,
+    matching: MatchQueue,
 ):
     listing = await owned(repo, listing_id, user)
     try:
@@ -144,21 +159,24 @@ async def _act(
         "listing status changed",
         extra={"listing_id": str(listing.id), "action": action, "status": target},
     )
+    # A listing that leaves active keeps its matches, but they stop being shown.
+    if target == "active":
+        await matching.listing_changed(listing.id)
     return await _with_photos(listing, user.id, photos)
 
 
 @router.post("/listings/{listing_id}/publish")
 async def publish_listing(
-    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos
+    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos, matching: Matching
 ) -> ListingOut:
-    return await _act("publish", listing_id, user, repo, photos)
+    return await _act("publish", listing_id, user, repo, photos, matching)
 
 
 @router.post("/listings/{listing_id}/withdraw")
 async def withdraw_listing(
-    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos
+    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos, matching: Matching
 ) -> ListingOut:
-    return await _act("withdraw", listing_id, user, repo, photos)
+    return await _act("withdraw", listing_id, user, repo, photos, matching)
 
 
 @router.get("/me/listings")

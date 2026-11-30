@@ -196,3 +196,13 @@ class InMemoryStore:
         self._check()
         for key in keys:
             self.objects.pop(key, None)
+
+
+class RecordingMatchQueue:
+    """Records the listings queued for matching, in order."""
+
+    def __init__(self):
+        self.queued: list[uuid.UUID] = []
+
+    async def listing_changed(self, listing_id: uuid.UUID) -> None:
+        self.queued.append(listing_id)

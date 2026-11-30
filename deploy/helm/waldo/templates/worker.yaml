@@ -37,6 +37,22 @@ spec:
             {{- include "waldo.commonEnv" $ | nindent 12 }}
             - name: WORKER_QUEUES
               value: {{ .queues | quote }}
+            # Matching jobs read listings and photos and write embeddings and matches.
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: postgres-password }
+            - name: DATABASE_URL
+              value: postgresql://waldo:$(POSTGRES_PASSWORD)@waldo-postgres:5432/waldo
+            - name: S3_ENDPOINT
+              value: http://waldo-storage:8333
+            - name: S3_BUCKET
+              value: {{ $.Values.storage.bucket }}
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-access-key }
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: waldo-secrets, key: s3-secret-key }
           ports:
             - containerPort: 8002
           # Readiness follows Redis. Liveness only checks the process, so a Redis

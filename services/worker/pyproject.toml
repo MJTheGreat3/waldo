@@ -1,6 +1,9 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Integration tests need a migrated Postgres: `make test-integration`.
+addopts = "-m 'not integration'"
+markers = ["integration: needs a real, migrated Postgres"]
 
 [tool.ruff]
 line-length = 100

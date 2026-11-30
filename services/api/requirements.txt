@@ -15,3 +15,5 @@ python-multipart==0.0.33
 boto3==1.44.3
 # boto3 accepts any 1.44.x botocore, which releases daily; pin the matching one.
 botocore==1.44.3
+# Queues matching jobs for the worker (same version as the worker).
+rq==3.0.1
