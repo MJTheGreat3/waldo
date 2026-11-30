@@ -2,8 +2,9 @@
 //
 // browse: public listing search through the frontend's /api route, which is what the api
 //         HPA sees. NFR-001: 95th percentile under 2 seconds.
-// embed:  the matcher's /embed with a real photo, only when MATCHER_URL is set. The
-//         matcher is not public, so run.sh reaches it with a port-forward.
+// embed:  the matcher's /embed with a real photo, only when MATCHER_URL is set. run.sh runs
+//         k6 as a pod in the waldo namespace, so the matcher's Service spreads it over
+//         every matcher pod the HPA adds.
 import http from "k6/http";
 import { check, sleep } from "k6";
 
@@ -12,7 +13,10 @@ const MATCHER = __ENV.MATCHER_URL || "";
 const PEAK_VUS = Number(__ENV.PEAK_VUS || 40);
 const HOLD = __ENV.HOLD || "3m";
 
-const photo = open("../../services/matcher/tests/images/chelsea.jpg", "b");
+const photo = open(__ENV.PHOTO || "../../services/matcher/tests/images/chelsea.jpg", "b");
+// After a failed request a client waits a moment, as a real one would; otherwise an outage
+// turns into thousands of instant retries a second and swamps the results.
+const BACKOFF = 1;
 
 // Short ramp up, a hold that gives the HPA time to add pods, then a drop to nothing.
 const stages = [
@@ -48,7 +52,7 @@ export function browse() {
   const res = http.get(`${BASE}/api/listings?page_size=20${q ? "&" + q : ""}`, {
     tags: { name: "GET /api/listings" },
   });
-  check(res, { "status 200": (r) => r.status === 200 });
+  if (!check(res, { "status 200": (r) => r.status === 200 })) sleep(BACKOFF);
   sleep(0.2);
 }
 
@@ -58,5 +62,6 @@ export function embed() {
     tags: { name: "POST /embed" },
     timeout: "30s",
   });
-  check(res, { "status 200": (r) => r.status === 200 });
+  // A 503 is the matcher shedding load on purpose (Retry-After); it still counts as failed.
+  if (!check(res, { "status 200": (r) => r.status === 200 })) sleep(BACKOFF);
 }
