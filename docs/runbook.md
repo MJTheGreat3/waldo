@@ -125,6 +125,7 @@ The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colim
 - Jenkins and Ansible read from it: the pipeline gets the Docker Hub and Cosign secrets, and the deploy gets the Docker Hub token for Kyverno. Only the GitHub login is still a file in `~/.jenkins-secrets`.
 - After a reboot or a restart of the container Vault is sealed. Rerun `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault`, which unseals it. Until then every build fails in its first stage.
 - Check it: `curl -s http://127.0.0.1:8200/v1/sys/health` shows `"sealed":false`.
+- First rollout on a server that still has the old secret files: run `ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault` first, which writes the secrets and the AppRole files. Then run the `jenkins` role, which installs the plugin and the Vault credential and restarts Jenkins. Only then merge the pipeline change, and watch the first `main` build through Push, Sign and Deploy.
 
 ## Troubleshooting
 

@@ -46,6 +46,16 @@ pipeline {
   }
 
   stages {
+    // The Docker Hub user name is not a secret, but it lives in Vault with the token.
+    stage('Vault') {
+      steps {
+        withVault(vaultSecrets: [[path: 'waldo/ci/dockerhub', engineVersion: 2,
+                                  secretValues: [[envVar: 'VAULT_DOCKERHUB_USER', vaultKey: 'username']]]]) {
+          script { env.DOCKERHUB_USR = env.VAULT_DOCKERHUB_USER }
+        }
+      }
+    }
+
     // Secrets, lint, SAST, dependency and config scans. Every branch and PR.
     stage('Static checks') {
       stages {
