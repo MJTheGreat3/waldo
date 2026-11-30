@@ -1,8 +1,8 @@
 {
-  "comment": "Minimums a matcher model must reach on eval/data before CI accepts it. Set against the seed set (ADR-007); raise or lower them only with a report from evaluate.py on the labelled set.",
+  "comment": "Minimums a matcher model must reach on eval/data before CI accepts it, set just under dinov2-small 1.0.0 on the 56 pairs (recall@1 0.946, AUC 0.998, margin 0.720; ADR-007). Change them only with a report from evaluate.py.",
   "minimum": {
-    "recall_at_1": 0.875,
-    "auc": 0.95,
-    "margin": 0.5
+    "recall_at_1": 0.9,
+    "auc": 0.98,
+    "margin": 0.6
   }
 }

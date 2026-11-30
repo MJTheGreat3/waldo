@@ -22,10 +22,15 @@ Each pair is one object photographed twice, a "lost" photo and a "found" photo. 
 
 ## The data
 
-`data/pairs.json` lists the pairs. Today it holds the **seed set**: eight CC0 or public-domain sample images from scikit-image, each with a "found" photo made from it by a change a second photo would bring (closer and tilted, darker, a worse camera, mirrored, brighter and turned). `make_seed.py` rebuilds it. It is easy on purpose and only shows that the pipeline works; it says little about real lost-and-found photos.
+`data/pairs.json` lists 56 pairs of two kinds:
 
-**Adding real pairs.** Photograph an everyday object twice, as an owner and as a finder would: different place, angle, light and phone if possible. Save them as `data/<name>-lost.jpg` and `data/<name>-found.jpg` (any size; the model shrinks them), and add an entry to `pairs.json` with `"kind": "real"` and the photographer's permission as the licence. 30 to 100 pairs is the goal (SRS 7.6). Similar-looking different objects (two black umbrellas) make the set honest.
+- **48 real pairs from [Objectron](https://github.com/google-research-datasets/Objectron)** (Google, C-UDA-1.0, licence in `data/objectron/LICENSE`): eight each of cups, bottles, shoes, cameras, laptops and books. Each Objectron video is a phone walking around one object in a real room, so two frames far apart (15% and 65% of the way through) are certainly the same object from different angles, with real light and clutter. Eight of each kind make look-alikes. `fetch_objectron.py` rebuilds them; it takes the first videos of each category's test index, so nothing is picked by hand or by the model.
+- **8 seed pairs**: CC0 and public-domain scikit-image samples, each with a synthetic second photo (closer and tilted, darker, a worse camera, mirrored, brighter and turned). `make_seed.py` rebuilds them.
+
+**Limits.** Both frames of an Objectron pair come from one video, so the background is the same, which is easier than an owner's photo and a finder's photo taken in different places. Objectron has no bags, keys, wallets or phones.
+
+**Adding pairs.** Any two photos of one object, taken as an owner and as a finder would, can join: save them as `data/<name>-lost.jpg` and `data/<name>-found.jpg`, add an entry to `pairs.json` with its source and licence, and rerun the evaluation.
 
 ## The gate
 
-`gate.json` holds the minimums. DINOv2-small scores 1.0 / 1.0 / 0.92 (recall@1 / AUC / margin) on the seed set. `tests/test_eval.py` builds a deliberately bad model, one that only looks at a photo's average colour, and checks that the gate rejects it: it scores recall@1 0.5 and AUC 0.86. When real pairs replace the seed set, rerun the evaluation, record the numbers in ADR-007 and set the minimums just under them.
+`gate.json` holds the minimums, set just under what DINOv2-small scores on the 56 pairs: recall@1 0.946, AUC 0.998, margin 0.720. `tests/test_eval.py` builds a deliberately bad model, one that only looks at a photo's average colour, and checks that the gate rejects it: it scores recall@1 0.25 and AUC 0.81. When pairs are added, rerun the evaluation, record the numbers in ADR-007 and move the minimums with them.

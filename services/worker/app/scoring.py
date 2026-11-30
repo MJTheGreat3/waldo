@@ -37,8 +37,10 @@ class Thresholds:
     high: float = 0.75
     medium: float = 0.6
     low: float = 0.45
-    # Below this the photos share nothing, whatever the metadata says.
-    min_visual: float = 0.25
+    # Below this the photos are not the same object, whatever the metadata says. On the
+    # evaluation set 0.5 keeps every same-object pair and lets through 2.2% of different
+    # ones (0.25 let through 9.5%, mostly look-alikes of the same kind); see ADR-007.
+    min_visual: float = 0.5
 
 
 @dataclass(frozen=True)
