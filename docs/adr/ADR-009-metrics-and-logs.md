@@ -20,7 +20,7 @@ The course asks for a Kibana log dashboard, and the SRS asks for request counts,
 
 - **Filebeat** runs on the node and reads the container log files of the `waldo` namespace only. Each service logs one JSON object per line. The object goes under `waldo.*`, because the top-level `service` field is an object in Elastic's schema and a plain string would be rejected. `@timestamp` comes from `waldo.ts`. Postgres and Redis log plain text, which goes through as `message`.
 - **Elasticsearch** 9.5.6 runs as one node with a 512 MB heap and a 3 GiB volume. Security is on, over plain HTTP inside the cluster. The users are defined in files (a file realm), so nothing has to be set up after it starts. Filebeat's user can only write data streams that match `filebeat-*`; it writes `filebeat-waldo`.
-- **Kibana** 9.5.6 has a "Waldo logs" data view created by a hook Job. The Kibana dashboard is a separate piece of work, because it is easier to build in the running Kibana and export.
+- **Kibana** 9.5.6 has a "Waldo logs" data view and a "Waldo logs" dashboard, both created by a hook Job. The dashboard was built in the running Kibana and exported as saved objects, which the chart carries as a file. The services log the route template (`waldo.route`) next to the raw path, so the route panels show one row per route and not one per listing id.
 - A lifecycle policy deletes logs after two days.
 
 Both namespaces have a default deny on ingress and one allow per connection. The `waldo` namespace has one extra policy that lets only the Prometheus pod scrape the metrics ports of the api, matcher and worker. nginx returns 404 for `/api/metrics`, so the metrics are not public.
@@ -40,7 +40,7 @@ Image versions follow the same rule as the rest of the project: nothing newer th
 
 ## Consequences
 
-- The limits of the logging stack add up to about 2.7 GiB. Measured on the server, the kind node went from 3.2 to 5.1 GiB with everything running. Kibana needed a 1 GiB heap, because 512 MB ran out of memory during startup.
+- The limits of the logging stack add up to about 3.2 GiB. Measured on the server with everything running, the logging stack used about 2.2 GiB and the kind node 4.5 of 9.7 GiB. Kibana needed a 1 GiB heap, because 512 MB ran out of memory during startup. Elasticsearch's working set was 1023 MiB against a 1 GiB limit, and Grafana was killed for memory at 256 MiB while loading dashboards, so their limits are 1.5 GiB and 512 MiB.
 - Prometheus loses its history when its pod is replaced. A rolling update of the monitoring release starts with no data.
 - Prometheus logs a deprecation warning for Endpoints discovery. Switching to EndpointSlice needs a different role, new relabel labels and more RBAC, and can be done later.
 - Egress is open in both new namespaces, because Prometheus, kube-state-metrics, Filebeat and Kibana need the API server and the address it is reached on differs between network plugins. Only ingress is restricted there.

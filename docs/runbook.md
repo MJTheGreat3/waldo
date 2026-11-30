@@ -110,7 +110,8 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 - The user is `elastic`. The password is generated on first install: `kubectl --context kind-waldo -n logging get secret elk-credentials -o jsonpath='{.data.elastic-password}' | base64 -d`.
 - Filebeat ships the logs of the `waldo` namespace only. Each service logs one JSON object per line, which lands under `waldo.*` (`waldo.request_id`, `waldo.level`, `waldo.service`, `waldo.msg`). Open Discover on the "Waldo logs" data view and search `waldo.request_id : "<id>"` to follow one request.
 - Logs are deleted after two days by a lifecycle policy, and Elasticsearch keeps them on a 3 GiB volume that survives a reinstall.
-- The limits add up to about 2.7 GiB (Elasticsearch 1 GiB with a 512 MB heap, Kibana 1.5 GiB, Filebeat 160 MiB). With everything running the kind node grew by about 1.9 GiB when measured, from 3.2 to 5.1 GiB.
+- The limits add up to about 3.2 GiB (Elasticsearch 1.5 GiB with a 512 MB heap, Kibana 1.5 GiB, Filebeat 160 MiB). Measured with everything running: the logging stack used about 2.2 GiB, and the kind node 4.5 of 9.7 GiB.
+- The "Waldo logs" dashboard (log volume by level, errors, requests by status, top and slowest routes, latest logs) is imported when Kibana starts. Its route panels use `waldo.route`, the route template, so one route is one row.
 - If Elasticsearch stays NotReady, read `kubectl -n logging logs statefulset/elasticsearch`. A StatefulSet does not replace a pod that never became Ready, even after a fixed upgrade, so run `kubectl -n logging delete pod elasticsearch-0`. If Filebeat shows no data, read `kubectl -n logging logs daemonset/filebeat`.
 
 ## Troubleshooting

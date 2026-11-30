@@ -1,0 +1,12 @@
+# The "Waldo logs" dashboard, exported from Kibana (Stack Management, Saved Objects).
+# The data view job imports it, so a fresh install has it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kibana-dashboards
+  namespace: {{ .Release.Namespace }}
+data:
+  {{- range $path, $_ := .Files.Glob "dashboards/*.ndjson" }}
+  {{ base $path }}: |-
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
