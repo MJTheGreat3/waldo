@@ -127,15 +127,16 @@ Settings, Branches, rule for `main`: require a pull request with one approval, d
 
 ### Load test
 
-`tests/load/run.sh` drives load with k6 (image `grafana/k6:2.4.0`, published 2026-11-12) and records how the HPAs react. Run it on the server Mac, from the repo root.
+`tests/load/run.sh` drives load with k6 (image `grafana/k6:2.4.0`, published 2026-11-12) and records how the HPAs react. Run it on the server Mac, from the repo root. k6 runs as a pod (`waldo-loadtest`) in the waldo namespace, so requests go through the Services and spread over every pod the HPAs add. For the length of the run a NetworkPolicy from `tests/load/loadtest-netpol.yaml` lets that pod reach the frontend and the matcher; the script deletes it, the pod and the ConfigMap holding the script when it ends, also on Ctrl-C.
 
 ```
 tests/load/run.sh               # the api, through the frontend: public listing search
-MATCHER=1 tests/load/run.sh     # the matcher's /embed as well, through a port-forward
+MATCHER=1 tests/load/run.sh     # the matcher's /embed as well, through its Service
 ```
 
 - The ramp is 1 minute to a quarter of `PEAK_VUS` (default 40), 2 minutes to the peak, `HOLD` (default 3m) at the peak, then 30 seconds down. The matcher scenario uses an eighth of the clients, since one `/embed` call takes about 200 ms of a core.
 - Pass criteria are the k6 thresholds, which come from NFR-001: the 95th percentile of the search under 2 seconds and under 1% failed requests. k6 exits non-zero if one fails.
+- A failed request makes that client wait a second before its next one, so an outage shows as an outage and not as thousands of instant retries. A busy matcher answers 503 with Retry-After when more than `INFERENCE_QUEUE` requests are already waiting; those count as failed.
 - After the load stops the script waits up to `COOLDOWN` seconds (default 420) for every HPA to return to its minimum, then prints the HPA rows it sampled every 10 seconds. Both files are in `reports/load/`: `k6.txt` and `hpa.txt`.
 - The exit for the autoscaling step is in `hpa.txt`: REPLICAS goes above MINPODS during the hold and is back at MINPODS by the end.
 - The search runs against whatever data is in the database. An empty database makes the search cheap, so seed listings first for a meaningful latency number.

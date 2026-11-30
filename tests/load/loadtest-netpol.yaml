@@ -1,0 +1,47 @@
+# Applied by run.sh for the length of a load test and deleted after it; not part of the
+# Helm release. Lets the k6 pod (app.kubernetes.io/name: waldo-loadtest) reach the frontend
+# and the matcher through their Services, past the namespace's default deny.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loadtest-egress
+  labels: { app.kubernetes.io/part-of: waldo-loadtest }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: waldo-loadtest }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: waldo-frontend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+    - to:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: waldo-matcher }
+      ports:
+        - { protocol: TCP, port: 8001 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+          podSelector:
+            matchLabels: { k8s-app: kube-dns }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: loadtest-to-matcher
+  labels: { app.kubernetes.io/part-of: waldo-loadtest }
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: waldo-matcher }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app.kubernetes.io/name: waldo-loadtest }
+      ports:
+        - { protocol: TCP, port: 8001 }

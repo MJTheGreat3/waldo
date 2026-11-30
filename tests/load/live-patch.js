@@ -19,8 +19,9 @@ export const options = {
     },
   },
   thresholds: {
-    // Not a rate: one failure in thousands of requests is still a failed live patch.
-    http_req_failed: ["count==0"],
+    // http_req_failed is a rate, so k6 accepts only rate thresholds on it. rate==0 is "no
+    // failed request at all": one failure in thousands still fails the live patch.
+    http_req_failed: ["rate==0"],
     checks: ["rate==1"],
     http_req_duration: ["p(95)<2000"],
   },
