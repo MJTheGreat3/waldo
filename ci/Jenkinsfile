@@ -195,10 +195,12 @@ pipeline {
         }
 
         stage('Integration tests') {
-          // The api's integration tests against a throwaway Postgres, Redis and
-          // SeaweedFS (S3) on a private network. Everything is named per build, so
-          // builds running at the same time don't clash, and removed on exit with
-          // its volumes. The build reuses the cached test stage from above.
+          // The api's and the worker's integration tests against a throwaway Postgres,
+          // Redis and SeaweedFS (S3) on a private network. The api's run goes first: it
+          // migrates the database, and the worker's matching job needs those tables.
+          // Everything is named per build, so builds running at the same time don't
+          // clash, and removed on exit with its volumes. The builds reuse the cached
+          // test stage from above.
           // A skipped test fails the stage: a missing service must not pass quietly.
           steps {
             sh '''
@@ -226,8 +228,13 @@ pipeline {
                 -e S3_ACCESS_KEY=waldo -e S3_SECRET_KEY=waldo-local-only \
                 "waldo-api:$id" pytest -q -m integration -rs > reports/integration-api.txt 2>&1 || rc=$?
               cat reports/integration-api.txt
-              docker rmi "waldo-api:$id" >/dev/null || true
-              if grep -Eq '[0-9]+ skipped' reports/integration-api.txt; then
+              docker build --target test --build-context common=services/common -t "waldo-worker:$id" services/worker
+              docker run --rm --network "$id" \
+                -e DATABASE_URL="postgresql://waldo:waldo@$id-pg:5432/waldo" \
+                "waldo-worker:$id" pytest -q -m integration -rs > reports/integration-worker.txt 2>&1 || rc=$?
+              cat reports/integration-worker.txt
+              docker rmi "waldo-api:$id" "waldo-worker:$id" >/dev/null || true
+              if grep -Eq '[0-9]+ skipped' reports/integration-api.txt reports/integration-worker.txt; then
                 echo "Integration tests were skipped"; rc=1
               fi
               exit $rc
@@ -443,7 +450,7 @@ pipeline {
       }
       sh '''
         id=$(echo "it-$BUILD_TAG" | tr -c 'a-zA-Z0-9-' '-' | tr 'A-Z' 'a-z')
-        docker rmi -f "waldo-api:$id" >/dev/null 2>&1 || true
+        docker rmi -f "waldo-api:$id" "waldo-worker:$id" >/dev/null 2>&1 || true
         docker image prune -f || true
         docker builder prune -f --max-used-space 10GB || true
       '''
