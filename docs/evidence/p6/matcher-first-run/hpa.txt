@@ -1,0 +1,243 @@
+11:44:42
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     40m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%   1     3     1     40m
+11:44:52
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     40m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     40m
+11:45:02
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     40m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     40m
+11:45:13
+waldo-api       Deployment/waldo-api       cpu: 44%/70%     1     4     1     40m
+waldo-matcher   Deployment/waldo-matcher   cpu: 1574%/70%   1     3     1     40m
+11:45:23
+waldo-api       Deployment/waldo-api       cpu: 108%/70%    1     4     1     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 1980%/70%   1     3     3     41m
+11:45:33
+waldo-api       Deployment/waldo-api       cpu: 108%/70%    1     4     1     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 1980%/70%   1     3     3     41m
+11:45:43
+waldo-api       Deployment/waldo-api       cpu: 170%/70%   1     4     2     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 995%/70%   1     3     3     41m
+11:45:53
+waldo-api       Deployment/waldo-api       cpu: 162%/70%   1     4     3     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 664%/70%   1     3     3     41m
+11:46:03
+waldo-api       Deployment/waldo-api       cpu: 162%/70%   1     4     3     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 664%/70%   1     3     3     41m
+11:46:13
+waldo-api       Deployment/waldo-api       cpu: 152%/70%   1     4     3     41m
+waldo-matcher   Deployment/waldo-matcher   cpu: 668%/70%   1     3     3     41m
+11:46:23
+waldo-api       Deployment/waldo-api       cpu: 171%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     42m
+11:46:33
+waldo-api       Deployment/waldo-api       cpu: 171%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     42m
+11:46:43
+waldo-api       Deployment/waldo-api       cpu: 198%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 666%/70%   1     3     3     42m
+11:46:53
+waldo-api       Deployment/waldo-api       cpu: 207%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     42m
+11:47:04
+waldo-api       Deployment/waldo-api       cpu: 207%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     42m
+11:47:14
+waldo-api       Deployment/waldo-api       cpu: 258%/70%   1     4     4     42m
+waldo-matcher   Deployment/waldo-matcher   cpu: 667%/70%   1     3     3     42m
+11:47:24
+waldo-api       Deployment/waldo-api       cpu: 227%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     43m
+11:47:34
+waldo-api       Deployment/waldo-api       cpu: 227%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 665%/70%   1     3     3     43m
+11:47:44
+waldo-api       Deployment/waldo-api       cpu: 273%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 668%/70%   1     3     3     43m
+11:47:54
+waldo-api       Deployment/waldo-api       cpu: 313%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 668%/70%   1     3     3     43m
+11:48:04
+waldo-api       Deployment/waldo-api       cpu: 313%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 668%/70%   1     3     3     43m
+11:48:14
+waldo-api       Deployment/waldo-api       cpu: 368%/70%   1     4     4     43m
+waldo-matcher   Deployment/waldo-matcher   cpu: 664%/70%   1     3     3     43m
+11:48:24
+waldo-api       Deployment/waldo-api       cpu: 410%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 641%/70%   1     3     3     44m
+11:48:34
+waldo-api       Deployment/waldo-api       cpu: 410%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 641%/70%   1     3     3     44m
+11:48:44
+waldo-api       Deployment/waldo-api       cpu: 503%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 587%/70%   1     3     3     44m
+11:48:55
+waldo-api       Deployment/waldo-api       cpu: 394%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 647%/70%   1     3     3     44m
+11:49:05
+waldo-api       Deployment/waldo-api       cpu: 394%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 647%/70%   1     3     3     44m
+11:49:15
+waldo-api       Deployment/waldo-api       cpu: 390%/70%   1     4     4     44m
+waldo-matcher   Deployment/waldo-matcher   cpu: 650%/70%   1     3     3     44m
+11:49:25
+waldo-api       Deployment/waldo-api       cpu: 317%/70%   1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: 639%/70%   1     3     3     45m
+11:49:35
+waldo-api       Deployment/waldo-api       cpu: 317%/70%   1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: 639%/70%   1     3     3     45m
+11:49:45
+waldo-api       Deployment/waldo-api       cpu: 294%/70%        1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: <unknown>/70%   1     3     3     45m
+11:49:55
+waldo-api       Deployment/waldo-api       cpu: 399%/70%        1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: <unknown>/70%   1     3     3     45m
+11:50:05
+waldo-api       Deployment/waldo-api       cpu: 399%/70%        1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: <unknown>/70%   1     3     3     45m
+11:50:16
+waldo-api       Deployment/waldo-api       cpu: 380%/70%   1     4     4     45m
+waldo-matcher   Deployment/waldo-matcher   cpu: 7%/70%     1     3     3     45m
+11:50:26
+waldo-api       Deployment/waldo-api       cpu: 411%/70%   1     4     4     46m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%     1     3     3     46m
+11:50:36
+waldo-api       Deployment/waldo-api       cpu: 411%/70%   1     4     4     46m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%     1     3     3     46m
+11:50:46
+waldo-api       Deployment/waldo-api       cpu: 387%/70%   1     4     4     46m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%    1     3     1     46m
+11:50:57
+waldo-api       Deployment/waldo-api       cpu: 296%/70%   1     4     4     46m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%     1     3     1     46m
+11:51:07
+waldo-api       Deployment/waldo-api       cpu: 417%/70%   1     4     4     46m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%    1     3     1     46m
+11:51:17
+waldo-api       Deployment/waldo-api       cpu: 417%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%    1     3     1     47m
+11:51:27
+waldo-api       Deployment/waldo-api       cpu: 339%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 12%/70%    1     3     1     47m
+11:51:37
+waldo-api       Deployment/waldo-api       cpu: 129%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 14%/70%    1     3     1     47m
+11:51:48
+waldo-api       Deployment/waldo-api       cpu: 129%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 14%/70%    1     3     1     47m
+11:51:58
+waldo-api       Deployment/waldo-api       cpu: 37%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     47m
+11:52:08
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     4     47m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     47m
+11:52:18
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     4     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     48m
+11:52:28
+waldo-api       Deployment/waldo-api       cpu: 9%/70%   1     4     4     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%   1     3     1     48m
+11:52:38
+waldo-api       Deployment/waldo-api       cpu: 9%/70%   1     4     4     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%   1     3     1     48m
+11:52:48
+waldo-api       Deployment/waldo-api       cpu: 9%/70%   1     4     4     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%   1     3     1     48m
+11:52:58
+waldo-api       Deployment/waldo-api       cpu: 8%/70%   1     4     3     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%   1     3     1     48m
+11:53:08
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     48m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     48m
+11:53:18
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     49m
+11:53:28
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     49m
+11:53:38
+waldo-api       Deployment/waldo-api       cpu: 14%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     49m
+11:53:48
+waldo-api       Deployment/waldo-api       cpu: 14%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     49m
+11:53:58
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     49m
+11:54:08
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     49m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     49m
+11:54:18
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     50m
+11:54:28
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     50m
+11:54:38
+waldo-api       Deployment/waldo-api       cpu: 8%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%   1     3     1     50m
+11:54:48
+waldo-api       Deployment/waldo-api       cpu: 8%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%   1     3     1     50m
+11:54:59
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     50m
+11:55:09
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     50m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     50m
+11:55:19
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:55:29
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:55:39
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:55:49
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:55:59
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:56:09
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     51m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     51m
+11:56:19
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     52m
+11:56:29
+waldo-api       Deployment/waldo-api       cpu: 10%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     52m
+11:56:39
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     52m
+11:56:49
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     52m
+11:56:59
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     52m
+11:57:09
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     52m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%   1     3     1     52m
+11:57:19
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 10%/70%   1     3     1     53m
+11:57:29
+waldo-api       Deployment/waldo-api       cpu: 14%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     53m
+11:57:39
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     53m
+11:57:49
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 6%/70%    1     3     1     53m
+11:57:59
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     53m
+11:58:10
+waldo-api       Deployment/waldo-api       cpu: 12%/70%   1     4     1     53m
+waldo-matcher   Deployment/waldo-matcher   cpu: 8%/70%    1     3     1     53m

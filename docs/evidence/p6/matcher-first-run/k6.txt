@@ -1,0 +1,57 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: load.js
+        output: -
+
+     scenarios: (100.00%) 2 scenarios, 45 max VUs, 7m0s max duration (incl. graceful stop):
+              * browse: Up to 40 looping VUs for 6m30s over 4 stages (gracefulRampDown: 30s, exec: browse, gracefulStop: 30s)
+              * embed: Up to 5 looping VUs for 6m30s over 4 stages (gracefulRampDown: 30s, exec: embed, gracefulStop: 30s)
+
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<2000' p(95)=61.57ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.36%
+
+    http_req_failed{scenario:embed}
+    ✗ 'rate<0.01' rate=99.23%
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 266780 683.684171/s
+    checks_succeeded...: 17.04% 45476 out of 266780
+    checks_failed......: 82.95% 221304 out of 266780
+
+    ✗ status 200
+      ↳  17% — ✓ 45476 / ✗ 221304
+
+    HTTP
+    http_req_duration..............: avg=11.81ms min=0s       med=0s       max=1m0s   p(90)=5.81ms   p(95)=11.22ms 
+      { expected_response:true }...: avg=40.2ms  min=2.28ms   med=6.66ms   max=35.85s p(90)=45.7ms   p(95)=142.02ms
+      { scenario:browse }..........: avg=49.49ms min=0s       med=6.44ms   max=1m0s   p(90)=29.2ms   p(95)=61.57ms 
+    http_req_failed................: 82.95% 221304 out of 266780
+      { scenario:browse }..........: 0.36%  159 out of 43919
+      { scenario:embed }...........: 99.23% 221145 out of 222861
+    http_reqs......................: 266780 683.684171/s
+
+    EXECUTION
+    iteration_duration.............: avg=46.87ms min=138.33µs med=510.04µs max=1m0s   p(90)=206.42ms p(95)=211.53ms
+    iterations.....................: 266780 683.684171/s
+    vus............................: 3      min=2                max=45
+    vus_max........................: 45     min=45               max=45
+
+    NETWORK
+    data_received..................: 458 MB 1.2 MB/s
+    data_sent......................: 43 MB  110 kB/s
+
+browse ✓ [ 100% ] 00/40 VUs  6m30s
+embed  ✓ [ 100% ] 0/5 VUs    6m30s
+time="2026-11-30T11:51:13Z" level=error msg="thresholds on metrics 'http_req_failed{scenario:embed}' have been crossed"

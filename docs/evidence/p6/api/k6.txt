@@ -1,0 +1,35 @@
+  █ THRESHOLDS 
+
+    http_req_duration{scenario:browse}
+    ✓ 'p(95)<2000' p(95)=8.99ms
+
+    http_req_failed{scenario:browse}
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 53740   137.723095/s
+    checks_succeeded...: 100.00% 53740 out of 53740
+    checks_failed......: 0.00%   0 out of 53740
+
+    ✓ status 200
+
+    HTTP
+    http_req_duration..............: avg=5.2ms    min=2.06ms  med=4.18ms   max=1.06s p(90)=7.12ms   p(95)=8.99ms  
+      { expected_response:true }...: avg=5.2ms    min=2.06ms  med=4.18ms   max=1.06s p(90)=7.12ms   p(95)=8.99ms  
+      { scenario:browse }..........: avg=5.2ms    min=2.06ms  med=4.18ms   max=1.06s p(90)=7.12ms   p(95)=8.99ms  
+    http_req_failed................: 0.00%  0 out of 53740
+      { scenario:browse }..........: 0.00%  0 out of 53740
+    http_reqs......................: 53740  137.723095/s
+
+    EXECUTION
+    iteration_duration.............: avg=205.78ms min=202.2ms med=204.78ms max=1.26s p(90)=207.74ms p(95)=209.62ms
+    iterations.....................: 53740  137.723095/s
+    vus............................: 1      min=1          max=40
+    vus_max........................: 40     min=40         max=40
+
+    NETWORK
+    data_received..................: 544 MB 1.4 MB/s
+    data_sent......................: 6.2 MB 16 kB/s
+
+browse ✓ [ 100% ] 00/40 VUs  6m30s
