@@ -189,3 +189,32 @@ export const photos = {
       method: "DELETE",
     }),
 };
+
+export type Band = "high" | "medium" | "low";
+export type Verdict = "helpful" | "not_helpful" | "confirmed";
+/** Each 0..1. See listings/matchText.ts for how they are put into words. */
+export type Signals = { visual: number; category: number; area: number; time: number };
+
+export type Match = {
+  id: string;
+  band: Band;
+  score: number;
+  signals: Signals;
+  /** The caller's own listing. */
+  listing: { id: string; kind: Kind; title: string };
+  /** The listing it may be: someone else's, public, with photos. */
+  other: Listing;
+  feedback: Verdict | null;
+  model_version: string;
+  updated_at: string;
+};
+
+export const matches = {
+  mine: (signal?: AbortSignal) => request<{ items: Match[] }>("/me/matches", { signal }),
+  forListing: (listingId: string, signal?: AbortSignal) =>
+    request<{ items: Match[] }>(`/listings/${encodeURIComponent(listingId)}/matches`, { signal }),
+  setFeedback: (matchId: string, verdict: Verdict) =>
+    request<void>(`/matches/${encodeURIComponent(matchId)}/feedback`, { method: "PUT", body: { verdict } }),
+  clearFeedback: (matchId: string) =>
+    request<void>(`/matches/${encodeURIComponent(matchId)}/feedback`, { method: "DELETE" }),
+};

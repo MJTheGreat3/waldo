@@ -13,6 +13,7 @@ import EditListing from "./pages/EditListing";
 import Home from "./pages/Home";
 import ListingDetail from "./pages/ListingDetail";
 import Login from "./pages/Login";
+import Matches from "./pages/Matches";
 import MyListings from "./pages/MyListings";
 import NewListing from "./pages/NewListing";
 import NotFound from "./pages/NotFound";
@@ -53,6 +54,7 @@ export default function App() {
           {status === "signed-in" && (
             <>
               <NavLink to="/me/listings">My listings</NavLink>
+              <NavLink to="/matches">Matches</NavLink>
               <NavLink to="/listings/new">New listing</NavLink>
             </>
           )}
@@ -66,6 +68,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/account" element={signedIn(<Account />)} />
           <Route path="/me/listings" element={signedIn(<MyListings />)} />
+          <Route path="/matches" element={signedIn(<Matches />)} />
           <Route path="/listings" element={<Browse />} />
           <Route path="/listings/new" element={signedIn(<NewListing />)} />
           <Route path="/listings/:id" element={<ListingDetail />} />

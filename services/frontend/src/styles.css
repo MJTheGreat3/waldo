@@ -123,3 +123,25 @@ button.small { padding: 4px 10px; font-size: 14px; }
 .account .danger-zone h2 { color: #b3261e; }
 .account [role="status"]:empty { display: none; }
 .notice { padding: 10px 12px; border-radius: 6px; background: #e8f3ec; color: #1d5b33; }
+
+/* Matches */
+.matches { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.match { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+.match img, .match .result-image { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: #eee; }
+.match-text h3 { margin: 6px 0 4px; font-size: 17px; }
+.match-text p { margin: 2px 0; }
+.match.dismissed { opacity: 0.65; }
+.reasons { margin: 8px 0; padding-left: 20px; }
+.verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.verdict button[aria-pressed="true"] { background: #1d1d1f; color: #fff; }
+.verdict button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.match-group, .listing-matches { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ddd; }
+.match-group h2 { font-size: 18px; }
+/* Bands carry their name as text too, so colour is never the only cue. */
+.badge-band-high { background: #e6f4ea; color: #0d4a22; }
+.badge-band-medium { background: #fff4d6; color: #6a4a00; }
+.badge-band-low { background: #eee; color: #444; }
+@media (max-width: 480px) {
+  .match { grid-template-columns: 1fr; }
+  .match img, .match .result-image { max-width: 240px; }
+}
