@@ -31,6 +31,19 @@ How it is built: the waldo chart's `matcher.canary` values add the `waldo-matche
 
 **Promotion** sets the stable matcher's `MODEL_DIR` to the candidate and turns the canary off, in Helm values. The worker then embeds photos for the new model version as listings are matched again (ADR-007). **Rollback** turns the canary off.
 
+## Result: int8 promoted, 2026-12-01
+
+The canary ran on the cluster with `share: 0.5`. Real traffic: 56 listings with 112 photos (the evaluation images), published by two throwaway accounts that were deleted afterwards.
+
+| | stable dinov2-small 1.0.0 | canary dinov2-small-int8 1.1.0 |
+|---|---|---|
+| embeds | 112 | 47 shadow calls |
+| errors | 0 | 0 (all 47 ok) |
+| inference time in the matcher, mean | 141 ms | 69 ms |
+| `/embed` as the worker sees it, mean | 144 ms | 72 ms |
+
+Agreement between the two embeddings of the same photo: mean cosine 0.990, none at or below 0.95, 2 of 47 between 0.95 and 0.98, 45 above 0.98. Offline, both score recall@1 0.946 and AUC 0.998 on the 56 evaluation pairs. The criteria set before the batch were no canary errors and no agreement at or below 0.95; both held, so int8 was promoted. `matcher.modelDir` and the matcher's built-in default are `/models/dinov2-small-int8`, and the canary is off with `/models/dinov2-small` as its model, so turning it on compares the two again. fp32 stays in the image and stays gated, so a rollback is a values change.
+
 ## Alternatives considered
 
 - **Split live traffic between versions** (a share of `/embed` answered by the new model and stored). Simple for a code change, wrong for a model change: stored embeddings of two models cannot be compared.

@@ -66,22 +66,25 @@ matcher:
       cpu: "1"
       memory: 512Mi
   # The model this matcher serves: a directory in the image with its manifest (ADR-011).
-  modelDir: /models/dinov2-small
+  # dinov2-small-int8 1.1.0 since its canary; /models/dinov2-small (fp32 1.0.0) rolls back.
+  modelDir: /models/dinov2-small-int8
   # A second matcher serving a candidate model as a shadow canary (ADR-011). The worker sends
   # `share` of its embeds to it as well, times and compares the answer, and never stores it.
   # Promote: set modelDir above to the candidate's and turn this off. Roll back: turn it off.
+  # Off since int8 was promoted on 2026-12-01; modelDir points at the previous model, so
+  # turning it on compares the two again.
   canary:
-    enabled: true
-    modelDir: /models/dinov2-small-int8
+    enabled: false
+    modelDir: /models/dinov2-small
     share: 0.5
-    # The int8 model uses about 126 MiB once loaded.
+    # A canary on the fp32 model needs about 200 MiB once loaded.
     resources:
       requests:
         cpu: 50m
-        memory: 160Mi
+        memory: 256Mi
       limits:
         cpu: "1"
-        memory: 384Mi
+        memory: 512Mi
 
 frontend:
   replicas: 1

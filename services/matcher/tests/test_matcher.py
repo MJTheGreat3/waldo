@@ -88,7 +88,7 @@ def test_model_info_after_load(make_client):
     with make_client() as client:
         info = wait_for(client, "/model-info", 200).json()
     manifest = json.loads((Path(model.DEFAULT_DIR) / "manifest.json").read_text())
-    assert info["name"] == "dinov2-small"
+    assert info["name"] == "dinov2-small-int8"
     assert info["version"] == manifest["version"]
     assert info["embedding_dim"] == 384
     assert info["preprocessing"]["center_crop"] == 224
@@ -126,7 +126,7 @@ def test_refuses_weights_that_do_not_match_the_manifest(make_client, tmp_path):
 
 def test_embedding_is_a_unit_vector(client):
     body = embed(client, jpeg(photo("coffee"))).json()
-    assert body["model"] == "dinov2-small"
+    assert body["model"] == "dinov2-small-int8"
     assert body["dim"] == 384 == len(body["embedding"])
     assert abs(cosine(body["embedding"], body["embedding"]) - 1) < 1e-4
 
@@ -244,6 +244,6 @@ def test_metrics_record_inference_and_errors(client):
     body = client.get("/metrics").text
     assert "matcher_model_ready 1.0" in body
     assert 'matcher_model_info{image_version=' in body
-    assert 'matcher_inference_duration_seconds_count{model_version="1.0.0"}' in body
-    assert 'matcher_inference_errors_total{model_version="1.0.0",reason="bad_image"}' in body
+    assert 'matcher_inference_duration_seconds_count{model_version="1.1.0"}' in body
+    assert 'matcher_inference_errors_total{model_version="1.1.0",reason="bad_image"}' in body
     assert 'route="/embed"' in body

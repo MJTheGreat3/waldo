@@ -1,5 +1,7 @@
 # ADR-002: DINOv2-small in ONNX for image embeddings
 
+> Since 2026-12-01 the matcher serves the int8 export of this model (`dinov2-small-int8` 1.1.0), promoted through the canary in ADR-011: same scores, about half the time per image. Everything below still holds for it; the fp32 export stays in the image for a rollback.
+
 - Status: accepted
 - Date: 2026-11-30
 

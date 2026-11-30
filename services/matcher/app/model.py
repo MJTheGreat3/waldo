@@ -22,7 +22,9 @@ from app.embedding import embed
 
 log = logging.getLogger("waldo.matcher.model")
 
-DEFAULT_DIR = "/models/dinov2-small"
+# The served model: dinov2-small-int8 1.1.0, promoted from the canary (ADR-011). The fp32
+# dinov2-small 1.0.0 is still in the image under /models/dinov2-small for a rollback.
+DEFAULT_DIR = "/models/dinov2-small-int8"
 
 
 @dataclass

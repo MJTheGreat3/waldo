@@ -156,7 +156,7 @@ tests/load/live-patch.sh        # RATE, DURATION and START_AFTER (seconds) can b
 
 ## Matcher canary
 
-A shadow canary runs a candidate model beside the served one (ADR-011). Today the candidate is `dinov2-small-int8` 1.1.0, the int8 export of the served `dinov2-small` 1.0.0, which scores the same on the evaluation set at about half the time per image.
+A shadow canary runs a candidate model beside the served one (ADR-011). The first canary, `dinov2-small-int8` 1.1.0, was promoted on 2026-12-01 (numbers in ADR-011), so int8 is now served and the canary is off. Its `modelDir` points at the previous fp32 model, so turning it on compares the two again.
 
 - **What it is.** `waldo-matcher-canary`: one pod with its own Service, serving `matcher.canary.modelDir`. Only the worker reaches it, through the `matcher-canary` NetworkPolicy. For `matcher.canary.share` of the photos it embeds (0.5 by default), the worker also sends the photo to the canary, times the answer and compares it with the stable embedding, then throws it away. Nothing the canary returns is stored, and a canary failure never fails a job. The small profile turns it off.
 - **Where to look.** On the Grafana "Waldo application" dashboard:
