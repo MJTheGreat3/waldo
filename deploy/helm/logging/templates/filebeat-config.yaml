@@ -19,6 +19,8 @@ data:
           # the top-level `service` field is an object in Elastic's schema.
           - ndjson:
               target: waldo
+              # Postgres and Redis log plain text; those lines go through as `message`.
+              ignore_decoding_error: true
     processors:
       - timestamp:
           field: waldo.ts
@@ -32,8 +34,10 @@ data:
           matchers:
             - logs_path:
                 logs_path: /var/log/containers/
-    setup.template.name: filebeat
-    setup.template.pattern: "filebeat-*"
+    # Filebeat names the data stream after the template, and the role and the Kibana
+    # data view both expect filebeat-*.
+    setup.template.name: filebeat-waldo
+    setup.template.pattern: "filebeat-waldo*"
     setup.ilm.enabled: true
     setup.ilm.policy_name: waldo-logs
     setup.ilm.policy_file: /etc/filebeat/ilm-policy.json
@@ -42,6 +46,7 @@ data:
     # credential sits in this ConfigMap.
     output.elasticsearch:
       hosts: ["http://elasticsearch:9200"]
+      index: filebeat-waldo
     path.data: /usr/share/filebeat/data
     logging.to_stderr: true
     logging.level: warning

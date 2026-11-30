@@ -13,10 +13,11 @@ kibana:
   image: docker.elastic.co/kibana/kibana:9.5.6
   # Reachable on the Mac at :5601 through the kind port mapping (deploy/kind/kind-config.yaml).
   nodePort: 30561
-  nodeHeapMb: 512
+  # Kibana 9 runs out of heap at 512 MB while starting.
+  nodeHeapMb: 1024
   resources:
-    requests: { cpu: 100m, memory: 512Mi }
-    limits: { cpu: 500m, memory: 896Mi }
+    requests: { cpu: 100m, memory: 1Gi }
+    limits: { cpu: 500m, memory: 1536Mi }
 
 filebeat:
   image: docker.elastic.co/beats/filebeat:9.5.6

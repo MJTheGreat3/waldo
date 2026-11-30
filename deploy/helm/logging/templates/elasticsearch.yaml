@@ -43,7 +43,7 @@ spec:
           command:
             - sh
             - -c
-            - cp -a /usr/share/elasticsearch/config/. /cfg/ && cp /security/users /security/users_roles /security/roles.yml /cfg/
+            - cp -R /usr/share/elasticsearch/config/. /cfg/ && cp /security/users /security/users_roles /security/roles.yml /cfg/
           {{- include "elk.containerSecurity" . | nindent 10 }}
           resources:
             requests: { cpu: 10m, memory: 32Mi }
