@@ -4,6 +4,41 @@
     that: dockerhub_user | length > 0
     fail_msg: "Pass -e dockerhub_user=<your Docker Hub username>"
 
+- name: Look for the Ansible AppRole files
+  ansible.builtin.stat:
+    path: "{{ vault_secrets_dir }}/ansible-{{ item }}"
+  loop: [role-id, secret-id]
+  register: vault_login_files
+  when: dockerhub_token | length == 0
+
+- name: Log in to Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/auth/approle/login"
+    method: POST
+    body_format: json
+    body:
+      role_id: "{{ lookup('ansible.builtin.file', vault_secrets_dir ~ '/ansible-role-id') }}"
+      secret_id: "{{ lookup('ansible.builtin.file', vault_secrets_dir ~ '/ansible-secret-id') }}"
+  register: vault_login
+  when:
+    - dockerhub_token | length == 0
+    - vault_login_files.results | map(attribute='stat.exists') | min
+  no_log: true
+
+- name: Read the Docker Hub token from Vault
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/waldo/data/ci/dockerhub"
+    headers: { X-Vault-Token: "{{ vault_login.json.auth.client_token }}" }
+  register: vault_dockerhub
+  when: vault_login is not skipped
+  no_log: true
+
+- name: Use the token from Vault
+  ansible.builtin.set_fact:
+    dockerhub_token: "{{ vault_dockerhub.json.data.data.token }}"
+  when: vault_dockerhub is not skipped
+  no_log: true
+
 - name: Look for the Kyverno registry Secret
   ansible.builtin.command: >
     kubectl --context {{ kube_context }} -n {{ kyverno_namespace }}
@@ -18,7 +53,7 @@
     that: (dockerhub_token | length > 0) or (kyverno_registry_secret_found.stdout | length > 0)
     fail_msg: >-
       Kyverno needs the Secret {{ kyverno_registry_secret }} in {{ kyverno_namespace }}.
-      Run with DOCKERHUB_PSW set to a Docker Hub access token.
+      Unseal Vault (the ansible AppRole reads the token) or run with DOCKERHUB_PSW set to a Docker Hub access token.
 
 # Written on every deploy, so a rotated token reaches Kyverno without a reprovision.
 - name: Give Kyverno the Docker Hub login

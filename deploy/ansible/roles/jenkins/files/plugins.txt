@@ -6,6 +6,8 @@ github-branch-source
 github
 git
 credentials-binding
+# Pinned: 384 needs Jenkins core 2.479.3, we run 2.580.3. Published 2026-08-05.
+hashicorp-vault-plugin:384.vda_86ec66c537
 pipeline-stage-view
 # Draws the grouped stages in the Jenkinsfile as nested boxes; Stage View flattens them.
 # Pinned: newer releases need Jenkins core 2.589 (we run 2.580.3).
