@@ -30,6 +30,7 @@ def test_upgrade_sql_renders(config, capsys):
     assert "CREATE TABLE photo_embeddings" in sql
     assert "CREATE TABLE matches" in sql
     assert "CREATE TABLE match_feedback" in sql
+    assert "CREATE TABLE notifications" in sql
     assert "alembic_version" in sql
 
 

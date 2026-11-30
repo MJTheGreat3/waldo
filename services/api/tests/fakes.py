@@ -1,12 +1,12 @@
 """In-memory stand-ins so the accounts tests need no Postgres or Redis."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.accounts.repository import EmailTaken
 from app.listings.repository import MAX_WORDS, WORD
 from app.matches.repository import OwnerMatch
-from app.models import Listing, ListingEvent, ListingPhoto, Match, User
+from app.models import Listing, ListingEvent, ListingPhoto, Match, Notification, User
 from app.photos.repository import TooManyPhotos
 from app.photos.storage import StorageError
 
@@ -252,3 +252,41 @@ class InMemoryMatches:
 
     async def clear_feedback(self, match_id, user_id):
         self.feedback.pop((match_id, user_id), None)
+
+
+class InMemoryNotifications:
+    """What the worker writes, and the SQL reads: newest first, the user's own only."""
+
+    def __init__(self, listings: InMemoryListings):
+        self.listings = listings
+        self.items: list[Notification] = []
+
+    def add(self, user_id, listing_id, minutes_ago=0):
+        n = Notification(
+            id=uuid.uuid4(), user_id=user_id, kind="strong_match", listing_id=listing_id,
+            match_id=None, created_at=datetime.now(UTC) - timedelta(minutes=minutes_ago),
+            read_at=None,
+        )
+        self.items.append(n)
+        return n
+
+    def _mine(self, user_id):
+        return [
+            n for n in self.items
+            if n.user_id == user_id and n.listing_id in self.listings.listings
+        ]
+
+    async def latest(self, user_id):
+        mine = sorted(self._mine(user_id), key=lambda n: n.created_at, reverse=True)[:50]
+        return [(n, self.listings.listings[n.listing_id]) for n in mine]
+
+    async def unread(self, user_id):
+        return sum(1 for n in self._mine(user_id) if n.read_at is None)
+
+    async def mark_read(self, user_id, ids):
+        changed = 0
+        for n in self._mine(user_id):
+            if n.read_at is None and (ids is None or n.id in ids):
+                n.read_at = datetime.now(UTC)
+                changed += 1
+        return changed

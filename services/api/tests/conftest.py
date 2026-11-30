@@ -8,6 +8,7 @@ from app.accounts.deps import get_redis, get_repo
 from app.listings.routes import get_listings
 from app.matches.routes import get_matches
 from app.matching import get_match_queue
+from app.notifications.routes import get_notifications
 from app.photos.deps import get_photos
 from app.photos.storage import get_store
 from app.settings import get_settings
@@ -26,6 +27,7 @@ def backend():
     overrides[get_settings] = lambda: b.settings
     overrides[get_match_queue] = lambda: b.matching
     overrides[get_matches] = lambda: b.matches
+    overrides[get_notifications] = lambda: b.notifications
     yield b
     overrides.clear()
 

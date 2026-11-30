@@ -153,6 +153,43 @@ def test_finds_the_same_item_and_nothing_else(db):
     assert db.matches(unrelated) == []
 
 
+def notifications(db, *users):
+    return db.sql(
+        "SELECT user_id, listing_id, kind FROM notifications WHERE user_id = ANY(%s)"
+        " ORDER BY created_at",
+        list(users),
+    )
+
+
+def test_both_owners_are_notified_once_about_a_strong_match(db):
+    alice, bob = db.user(), db.user()
+    lost = db.listing(alice, "lost", [UMBRELLA])
+    found = db.listing(bob, "found", [UMBRELLA_AGAIN])
+    db.run(found)
+    assert db.run(lost)["notified"] == 2
+    assert sorted(notifications(db, alice, bob)) == sorted(
+        [(alice, lost, "strong_match"), (bob, found, "strong_match")]
+    )
+    # Running either side again, or a retry, adds nothing.
+    assert db.run(lost)["notified"] == 0
+    assert db.run(found)["notified"] == 0
+    assert len(notifications(db, alice, bob)) == 2
+
+
+def test_a_weaker_match_notifies_nobody_until_it_is_strong(db):
+    alice, bob = db.user(), db.user()
+    lost = db.listing(alice, "lost", [UMBRELLA])
+    found = db.listing(bob, "found", [UMBRELLA_AGAIN], category="keys", area="Gym")
+    db.run(found)
+    db.run(lost)
+    [(_, _, band, _, _)] = db.matches(lost)
+    assert band == "medium"
+    assert notifications(db, alice, bob) == []
+    db.sql("UPDATE listings SET category = 'accessories', area = 'Library' WHERE id = %s"
+           " RETURNING id", found)
+    assert db.run(found)["notified"] == 2
+
+
 def test_the_pair_is_found_from_either_side(db):
     alice, bob = db.user(), db.user()
     lost = db.listing(alice, "lost", [UMBRELLA])
