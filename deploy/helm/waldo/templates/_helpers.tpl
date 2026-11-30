@@ -81,3 +81,42 @@ securityContext:
     matchLabels:
       app.kubernetes.io/name: waldo-{{ . }}
 {{- end }}
+
+
+{{/* The matcher container, shared by the stable matcher and the canary (ADR-011):
+include "waldo.matcherContainer" (dict "root" $ "matcher" <values> "modelDir" <dir>) */}}
+{{- define "waldo.matcherContainer" -}}
+- name: matcher
+  image: {{ include "waldo.image" (dict "root" .root "name" "matcher") }}
+  imagePullPolicy: {{ .root.Values.image.pullPolicy }}
+  env:
+    {{- include "waldo.commonEnv" .root | nindent 4 }}
+    - name: MODEL_DIR
+      value: {{ .modelDir | quote }}
+  ports:
+    - containerPort: 8001
+  # Readiness waits for the model; liveness only checks the process. The image holds the
+  # models; MODEL_DIR picks the one this container serves, with its manifest (ADR-011).
+  # A matcher at its CPU limit answers probes slowly. Unready, the HPA stops counting
+  # it and the ReplicaSet removes it first on a scale-down; failing liveness would
+  # restart it. So both tolerate 30 s of slow answers (timeout 5 s x 6) before acting,
+  # and the matcher sheds excess load itself (INFERENCE_QUEUE, app/admission.py).
+  readinessProbe:
+    httpGet: { path: /ready, port: 8001 }
+    periodSeconds: 5
+    timeoutSeconds: 5
+    failureThreshold: 6
+  lifecycle:
+    preStop:
+      sleep: { seconds: {{ .root.Values.shutdownDelaySeconds }} }
+  livenessProbe:
+    httpGet: { path: /health, port: 8001 }
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+  {{- include "waldo.appContainerSecurity" . | nindent 2 }}
+  resources: {{- toYaml .matcher.resources | nindent 4 }}
+  volumeMounts:
+    - { name: tmp, mountPath: /tmp }
+{{- end }}

@@ -18,6 +18,8 @@ worker:
 
 matcher:
   autoscaling: { enabled: false }
+  # No room for a second matcher.
+  canary: { enabled: false }
   resources:
     requests: { cpu: 25m, memory: 64Mi }
     limits: { cpu: 500m, memory: 384Mi }

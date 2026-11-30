@@ -1,6 +1,6 @@
 # ADR-011: A shadow canary for matcher models
 
-- Status: accepted. The int8 model ships in the image now; the canary deployment and the worker's shadow calls follow in the next change.
+- Status: accepted
 - Date: 2026-12-01
 
 ## Context
@@ -27,13 +27,15 @@ There is a real candidate. The same DINOv2-small, quantized to int8 by the same 
 - The worker sends every embed to the stable matcher as now, and a configurable share of them also to the canary. The canary's answer is timed, compared with the stable embedding when the two have the same size (the cosine between them shows how far the candidate drifts), and thrown away. Nothing the canary returns is stored, so users never see it, and a canary failure never fails a job.
 - Grafana shows both matchers' latency by model version, the canary's errors, and the stable-to-canary cosine.
 
+How it is built: the waldo chart's `matcher.canary` values add the `waldo-matcher-canary` Deployment, Service and NetworkPolicy, under their own name so their selectors never overlap the stable matcher's. Both render the same container from one helper, and differ only in `MODEL_DIR` and resources. The worker gets `MATCHER_CANARY_URL` and `MATCHER_CANARY_SHARE` (`app/canary.py`), and its metrics are `worker_canary_embeds_total{result}`, `worker_embed_seconds{track}` and `worker_canary_agreement`. Prometheus scrapes the canary as `service="matcher-canary"`. The MatcherModelNotReady alert watches the stable matcher only.
+
 **Promotion** sets the stable matcher's `MODEL_DIR` to the candidate and turns the canary off, in Helm values. The worker then embeds photos for the new model version as listings are matched again (ADR-007). **Rollback** turns the canary off.
 
 ## Alternatives considered
 
 - **Split live traffic between versions** (a share of `/embed` answered by the new model and stored). Simple for a code change, wrong for a model change: stored embeddings of two models cannot be compared.
 - **A separate image per model.** Cleaner images, but a second build, scan, signature and Kyverno path in Jenkins for something an environment variable can choose.
-- **fp16** (44 MB). Not faster than fp32 on this CPU without fp16 hardware support; int8 is the variant with a real gain.
+- **fp16** (44 MB). Not measured: CPU inference usually needs hardware fp16 support to gain from it, while int8 was measured here at half the time with the same scores.
 - **Promote int8 without a canary.** The offline numbers already match, but a canary is the plan's requirement and the only way to see how the candidate behaves on the real pod.
 
 ## Consequences

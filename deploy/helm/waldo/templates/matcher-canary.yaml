@@ -1,0 +1,40 @@
+{{- /* A shadow canary: a second matcher serving a candidate model (ADR-011). Its own name,
+       Service and selector, so it never takes traffic meant for the stable matcher; only the
+       worker's shadow calls reach it. */ -}}
+{{- with .Values.matcher }}
+{{- if .canary.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: waldo-matcher-canary
+  labels: {{- include "waldo.labels" (dict "name" "matcher-canary") | nindent 4 }}
+spec:
+  selector: {{- include "waldo.selector" (dict "name" "matcher-canary") | nindent 4 }}
+  ports:
+    - name: http
+      port: 8001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: waldo-matcher-canary
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "waldo.labels" (dict "name" "matcher-canary") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "waldo.selector" (dict "name" "matcher-canary") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "waldo.labels" (dict "name" "matcher-canary") | nindent 8 }}
+    spec:
+      {{- include "waldo.appPodSecurity" . | nindent 6 }}
+      containers:
+        {{- include "waldo.matcherContainer" (dict "root" $ "matcher" .canary "modelDir" .canary.modelDir) | nindent 8 }}
+      volumes:
+        - { name: tmp, emptyDir: {} }
+{{- end }}
+{{- end }}

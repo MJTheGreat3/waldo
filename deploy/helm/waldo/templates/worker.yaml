@@ -37,6 +37,13 @@ spec:
             {{- include "waldo.commonEnv" $ | nindent 12 }}
             - name: WORKER_QUEUES
               value: {{ .queues | quote }}
+            {{- if $.Values.matcher.canary.enabled }}
+            # Shadow embeds to the canary matcher (ADR-011); nothing it returns is stored.
+            - name: MATCHER_CANARY_URL
+              value: http://waldo-matcher-canary:8001
+            - name: MATCHER_CANARY_SHARE
+              value: {{ $.Values.matcher.canary.share | quote }}
+            {{- end }}
             # Matching jobs read listings and photos and write embeddings and matches.
             - name: POSTGRES_PASSWORD
               valueFrom:

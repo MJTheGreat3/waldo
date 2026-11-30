@@ -285,6 +285,29 @@ def test_a_new_model_embeds_again_and_relabels_the_match(db):
     assert versions == [("test-1",), ("test-2",)]
 
 
+def test_the_canary_is_shadowed_and_cannot_fail_the_job(db):
+    from app.canary import Shadow
+
+    class BrokenCanary:
+        calls = 0
+
+        def embed(self, jpeg):
+            BrokenCanary.calls += 1
+            raise MatcherUnavailable("canary down")
+
+    db.deps.shadow = Shadow(BrokenCanary(), share=1)
+    alice, bob = db.user(), db.user()
+    lost = db.listing(alice, "lost", [UMBRELLA])
+    found = db.listing(bob, "found", [UMBRELLA_AGAIN])
+    db.run(found)
+    assert db.run(lost)["matches"] == 1
+    # Each photo went to the canary once, and nothing it returned was stored.
+    assert BrokenCanary.calls == 2
+    assert db.sql("SELECT count(*) FROM photo_embeddings WHERE model_version <> 'test-1'"
+                  " AND photo_id IN (SELECT id FROM listing_photos WHERE listing_id IN (%s, %s))",
+                  lost, found) == [(0,)]
+
+
 def test_a_down_matcher_fails_the_job_so_it_is_retried(db):
     alice = db.user()
     lost = db.listing(alice, "lost", [UMBRELLA])

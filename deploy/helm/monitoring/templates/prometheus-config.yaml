@@ -25,7 +25,7 @@ data:
               names: [{{ .Values.waldoNamespace }}]
         relabel_configs:
           - source_labels: [__meta_kubernetes_service_name]
-            regex: waldo-(api|matcher|worker)
+            regex: waldo-(api|matcher|matcher-canary|worker)
             action: keep
           - source_labels: [__meta_kubernetes_endpoint_port_name]
             regex: http
