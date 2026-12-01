@@ -100,7 +100,7 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 | ID | Covered by | Result |
 | --- | --- | --- |
 | NFR-001 | search p95 under 2 s | 8.99 ms at 10,000 listings |
-| NFR-002 | k6 `create.js`, listing creation p95 under 3 s | 49 ms in the server run (248 requests, 0 failed); the default run is to be recorded |
+| NFR-002 | k6 `create.js`, listing creation p95 under 3 s | 25.66 ms in the default server run (0 of 494 requests failed, [evidence/p6](evidence/p6/report.md)) |
 | NFR-003 | embedding time after warm-up | about 60 to 70 ms per image on one core |
 | NFR-004 | start from documented commands; pod crash and rolling restart | failure injection; live patch |
 | NFR-005 | HPAs on the api and matcher; Postgres, Redis and storage are single replicas, documented | load test |
@@ -151,7 +151,7 @@ Two people worked on one repository through pull requests, each reviewed and app
 ## 10. Limitations and what is still open
 
 - **Not yet done.** The recorded backup demo (AC-15) and the rebuild-from-scratch test of the server Mac.
-- **Run but not yet copied into the evidence files.** The backup and restore test and the database-down 503 passed on the server (results in #100 and in this report, section 6); the default NFR-002 run is to be recorded.
+- **Run but not yet copied into the evidence files.** The backup and restore test and the database-down 503 passed on the server (results in #100 and in this report, section 6). The NFR-002 run is in [evidence/p6](evidence/p6/report.md).
 - **Matcher data.** The evaluation pairs share a background across both frames, which is easier than real owner and finder photos, so the 0.5 visual floor is provisional. Embeddings are keyed by model version, so a listing not matched since the model changed needs a backfill job before it ranks against new listings.
 - **Single node.** Postgres, Redis and SeaweedFS are single replicas on one machine. A node loss is a restore from backup, not a failover.
 - **Notifications** are in-app only; there is no email.

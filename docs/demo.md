@@ -15,7 +15,9 @@ The live demo for the viva, and the script for the backup recording (AC-15). It 
 DEMO_PASSWORD=... tests/demo/prepare.sh
 ```
 
-It checks every part the demo shows and makes four accounts: `demo-alice`, `demo-bob` (users), `demo-mod` (moderator) and `demo-admin` (admin), all `@example.com` with `DEMO_PASSWORD`. It must end with "Ready for the demo." Each FIX line says what to do. On this cluster Grafana and Kibana need port-forwards:
+If the site is empty (after a rebuild, say), first give it content to browse: `SEED_PASSWORD=... python3 tests/demo/seed.py` publishes 46 listings by eight accounts, with twelve strong matches between them (runbook, Rebuild from scratch). It leaves out the astronaut and brick photos, which the demo uses.
+
+`prepare.sh` checks every part the demo shows and makes four accounts: `demo-alice`, `demo-bob` (users), `demo-mod` (moderator) and `demo-admin` (admin), all `@example.com` with `DEMO_PASSWORD`. It must end with "Ready for the demo." Each FIX line says what to do. On this cluster Grafana and Kibana need port-forwards:
 
 ```
 kubectl --context kind-waldo -n monitoring port-forward svc/grafana 3000 &

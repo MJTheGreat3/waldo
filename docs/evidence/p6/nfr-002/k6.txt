@@ -1,0 +1,166 @@
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+     execution: local
+        script: /scripts/create.js
+        output: -
+     scenarios: (100.00%) 1 scenario, 24 max VUs, 2m30s max duration (incl. graceful stop):
+              * create: 2.00 iterations/s for 2m0s (maxVUs: 6-24, gracefulStop: 30s)
+Run      [ 100% ] setup()
+create   [   0% ]
+create   [   0% ] 01/06 VUs  0m00.3s/2m0s  2.00 iters/s
+create   [   1% ] 00/06 VUs  0m01.3s/2m0s  2.00 iters/s
+create   [   2% ] 00/06 VUs  0m02.3s/2m0s  2.00 iters/s
+create   [   3% ] 00/06 VUs  0m03.3s/2m0s  2.00 iters/s
+create   [   4% ] 00/06 VUs  0m04.3s/2m0s  2.00 iters/s
+create   [   4% ] 00/06 VUs  0m05.3s/2m0s  2.00 iters/s
+create   [   5% ] 00/06 VUs  0m06.3s/2m0s  2.00 iters/s
+create   [   6% ] 00/06 VUs  0m07.3s/2m0s  2.00 iters/s
+create   [   7% ] 00/06 VUs  0m08.3s/2m0s  2.00 iters/s
+create   [   8% ] 00/06 VUs  0m09.3s/2m0s  2.00 iters/s
+create   [   9% ] 00/06 VUs  0m10.3s/2m0s  2.00 iters/s
+create   [   9% ] 00/06 VUs  0m11.3s/2m0s  2.00 iters/s
+create   [  10% ] 00/06 VUs  0m12.3s/2m0s  2.00 iters/s
+create   [  11% ] 00/06 VUs  0m13.3s/2m0s  2.00 iters/s
+create   [  12% ] 00/06 VUs  0m14.3s/2m0s  2.00 iters/s
+create   [  13% ] 00/06 VUs  0m15.3s/2m0s  2.00 iters/s
+create   [  14% ] 00/06 VUs  0m16.3s/2m0s  2.00 iters/s
+create   [  14% ] 00/06 VUs  0m17.3s/2m0s  2.00 iters/s
+create   [  15% ] 00/06 VUs  0m18.3s/2m0s  2.00 iters/s
+create   [  16% ] 00/06 VUs  0m19.3s/2m0s  2.00 iters/s
+create   [  17% ] 00/06 VUs  0m20.3s/2m0s  2.00 iters/s
+create   [  18% ] 00/06 VUs  0m21.3s/2m0s  2.00 iters/s
+create   [  19% ] 00/06 VUs  0m22.3s/2m0s  2.00 iters/s
+create   [  19% ] 00/06 VUs  0m23.3s/2m0s  2.00 iters/s
+create   [  20% ] 00/06 VUs  0m24.3s/2m0s  2.00 iters/s
+create   [  21% ] 00/06 VUs  0m25.3s/2m0s  2.00 iters/s
+create   [  22% ] 00/06 VUs  0m26.3s/2m0s  2.00 iters/s
+create   [  23% ] 00/06 VUs  0m27.3s/2m0s  2.00 iters/s
+create   [  24% ] 00/06 VUs  0m28.3s/2m0s  2.00 iters/s
+create   [  24% ] 00/06 VUs  0m29.3s/2m0s  2.00 iters/s
+create   [  25% ] 00/06 VUs  0m30.3s/2m0s  2.00 iters/s
+create   [  26% ] 00/06 VUs  0m31.3s/2m0s  2.00 iters/s
+create   [  27% ] 00/06 VUs  0m32.3s/2m0s  2.00 iters/s
+create   [  28% ] 00/06 VUs  0m33.3s/2m0s  2.00 iters/s
+create   [  29% ] 00/06 VUs  0m34.3s/2m0s  2.00 iters/s
+create   [  29% ] 00/06 VUs  0m35.3s/2m0s  2.00 iters/s
+create   [  30% ] 00/06 VUs  0m36.3s/2m0s  2.00 iters/s
+create   [  31% ] 00/06 VUs  0m37.3s/2m0s  2.00 iters/s
+create   [  32% ] 00/06 VUs  0m38.3s/2m0s  2.00 iters/s
+create   [  33% ] 00/06 VUs  0m39.3s/2m0s  2.00 iters/s
+create   [  34% ] 00/06 VUs  0m40.3s/2m0s  2.00 iters/s
+create   [  34% ] 00/06 VUs  0m41.3s/2m0s  2.00 iters/s
+create   [  35% ] 00/06 VUs  0m42.3s/2m0s  2.00 iters/s
+create   [  36% ] 00/06 VUs  0m43.3s/2m0s  2.00 iters/s
+create   [  37% ] 00/06 VUs  0m44.3s/2m0s  2.00 iters/s
+create   [  38% ] 00/06 VUs  0m45.3s/2m0s  2.00 iters/s
+create   [  39% ] 00/06 VUs  0m46.3s/2m0s  2.00 iters/s
+create   [  39% ] 00/06 VUs  0m47.3s/2m0s  2.00 iters/s
+create   [  40% ] 00/06 VUs  0m48.3s/2m0s  2.00 iters/s
+create   [  41% ] 00/06 VUs  0m49.3s/2m0s  2.00 iters/s
+create   [  42% ] 00/06 VUs  0m50.3s/2m0s  2.00 iters/s
+create   [  43% ] 00/06 VUs  0m51.3s/2m0s  2.00 iters/s
+create   [  44% ] 00/06 VUs  0m52.3s/2m0s  2.00 iters/s
+create   [  44% ] 00/06 VUs  0m53.3s/2m0s  2.00 iters/s
+create   [  45% ] 00/06 VUs  0m54.3s/2m0s  2.00 iters/s
+create   [  46% ] 00/06 VUs  0m55.3s/2m0s  2.00 iters/s
+create   [  47% ] 00/06 VUs  0m56.3s/2m0s  2.00 iters/s
+create   [  48% ] 00/06 VUs  0m57.3s/2m0s  2.00 iters/s
+create   [  49% ] 00/06 VUs  0m58.3s/2m0s  2.00 iters/s
+create   [  49% ] 00/06 VUs  0m59.3s/2m0s  2.00 iters/s
+create   [  50% ] 00/06 VUs  1m00.3s/2m0s  2.00 iters/s
+create   [  51% ] 00/06 VUs  1m01.3s/2m0s  2.00 iters/s
+create   [  52% ] 00/06 VUs  1m02.3s/2m0s  2.00 iters/s
+create   [  53% ] 00/06 VUs  1m03.3s/2m0s  2.00 iters/s
+create   [  54% ] 00/06 VUs  1m04.3s/2m0s  2.00 iters/s
+create   [  54% ] 00/06 VUs  1m05.3s/2m0s  2.00 iters/s
+create   [  55% ] 00/06 VUs  1m06.3s/2m0s  2.00 iters/s
+create   [  56% ] 00/06 VUs  1m07.3s/2m0s  2.00 iters/s
+create   [  57% ] 00/06 VUs  1m08.3s/2m0s  2.00 iters/s
+create   [  58% ] 00/06 VUs  1m09.3s/2m0s  2.00 iters/s
+create   [  59% ] 00/06 VUs  1m10.3s/2m0s  2.00 iters/s
+create   [  59% ] 00/06 VUs  1m11.3s/2m0s  2.00 iters/s
+create   [  60% ] 00/06 VUs  1m12.3s/2m0s  2.00 iters/s
+create   [  61% ] 00/06 VUs  1m13.3s/2m0s  2.00 iters/s
+create   [  62% ] 00/06 VUs  1m14.3s/2m0s  2.00 iters/s
+create   [  63% ] 00/06 VUs  1m15.3s/2m0s  2.00 iters/s
+create   [  64% ] 00/06 VUs  1m16.3s/2m0s  2.00 iters/s
+create   [  64% ] 00/06 VUs  1m17.3s/2m0s  2.00 iters/s
+create   [  65% ] 00/06 VUs  1m18.3s/2m0s  2.00 iters/s
+create   [  66% ] 00/06 VUs  1m19.3s/2m0s  2.00 iters/s
+create   [  67% ] 00/06 VUs  1m20.3s/2m0s  2.00 iters/s
+create   [  68% ] 00/06 VUs  1m21.3s/2m0s  2.00 iters/s
+create   [  69% ] 00/06 VUs  1m22.3s/2m0s  2.00 iters/s
+create   [  69% ] 00/06 VUs  1m23.3s/2m0s  2.00 iters/s
+create   [  70% ] 00/06 VUs  1m24.3s/2m0s  2.00 iters/s
+create   [  71% ] 00/06 VUs  1m25.3s/2m0s  2.00 iters/s
+create   [  72% ] 00/06 VUs  1m26.3s/2m0s  2.00 iters/s
+create   [  73% ] 00/06 VUs  1m27.3s/2m0s  2.00 iters/s
+create   [  74% ] 00/06 VUs  1m28.3s/2m0s  2.00 iters/s
+create   [  74% ] 00/06 VUs  1m29.3s/2m0s  2.00 iters/s
+create   [  75% ] 00/06 VUs  1m30.3s/2m0s  2.00 iters/s
+create   [  76% ] 00/06 VUs  1m31.3s/2m0s  2.00 iters/s
+create   [  77% ] 00/06 VUs  1m32.3s/2m0s  2.00 iters/s
+create   [  78% ] 00/06 VUs  1m33.3s/2m0s  2.00 iters/s
+create   [  79% ] 00/06 VUs  1m34.3s/2m0s  2.00 iters/s
+create   [  79% ] 00/06 VUs  1m35.3s/2m0s  2.00 iters/s
+create   [  80% ] 00/06 VUs  1m36.3s/2m0s  2.00 iters/s
+create   [  81% ] 00/06 VUs  1m37.3s/2m0s  2.00 iters/s
+create   [  82% ] 00/06 VUs  1m38.3s/2m0s  2.00 iters/s
+create   [  83% ] 00/06 VUs  1m39.3s/2m0s  2.00 iters/s
+create   [  84% ] 00/06 VUs  1m40.3s/2m0s  2.00 iters/s
+create   [  84% ] 00/06 VUs  1m41.3s/2m0s  2.00 iters/s
+create   [  85% ] 00/06 VUs  1m42.3s/2m0s  2.00 iters/s
+create   [  86% ] 00/06 VUs  1m43.3s/2m0s  2.00 iters/s
+create   [  87% ] 00/06 VUs  1m44.3s/2m0s  2.00 iters/s
+create   [  88% ] 00/06 VUs  1m45.3s/2m0s  2.00 iters/s
+create   [  89% ] 00/06 VUs  1m46.3s/2m0s  2.00 iters/s
+create   [  89% ] 00/06 VUs  1m47.3s/2m0s  2.00 iters/s
+create   [  90% ] 00/06 VUs  1m48.3s/2m0s  2.00 iters/s
+create   [  91% ] 00/06 VUs  1m49.3s/2m0s  2.00 iters/s
+create   [  92% ] 00/06 VUs  1m50.3s/2m0s  2.00 iters/s
+create   [  93% ] 00/06 VUs  1m51.3s/2m0s  2.00 iters/s
+create   [  94% ] 00/06 VUs  1m52.3s/2m0s  2.00 iters/s
+create   [  94% ] 00/06 VUs  1m53.3s/2m0s  2.00 iters/s
+create   [  95% ] 00/06 VUs  1m54.3s/2m0s  2.00 iters/s
+create   [  96% ] 00/06 VUs  1m55.3s/2m0s  2.00 iters/s
+create   [  97% ] 00/06 VUs  1m56.3s/2m0s  2.00 iters/s
+create   [  98% ] 00/06 VUs  1m57.3s/2m0s  2.00 iters/s
+create   [  99% ] 00/06 VUs  1m58.3s/2m0s  2.00 iters/s
+create   [  99% ] 00/06 VUs  1m59.3s/2m0s  2.00 iters/s
+create ✓ [ 100% ] 00/06 VUs  2m0s  2.00 iters/s
+create ✓ [ 100% ] 00/06 VUs  2m0s  2.00 iters/s
+  █ THRESHOLDS 
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+    listing_create_ms
+    ✓ 'p(95)<3000' p(95)=25.66ms
+    photo_upload_ms
+    ✓ 'p(95)<5000' p(95)=40.71ms
+  █ TOTAL RESULTS 
+    checks_total.......: 482     3.891915/s
+    checks_succeeded...: 100.00% 482 out of 482
+    checks_failed......: 0.00%   0 out of 482
+    ✓ listing created
+    ✓ photo uploaded
+    CUSTOM
+    listing_create_ms..............: avg=11.85ms min=4.11ms  med=9.1ms   max=187.03ms p(90)=19.39ms p(95)=25.66ms
+    photo_upload_ms................: avg=25.43ms min=12.45ms med=20.39ms max=281.86ms p(90)=33.05ms p(95)=40.71ms
+    HTTP
+    http_req_duration..............: avg=25.84ms min=4.11ms  med=15.7ms  max=497.85ms p(90)=31.19ms p(95)=42.92ms
+      { expected_response:true }...: avg=25.84ms min=4.11ms  med=15.7ms  max=497.85ms p(90)=31.19ms p(95)=42.92ms
+    http_req_failed................: 0.00%  0 out of 494
+    http_reqs......................: 494    3.98881/s
+    EXECUTION
+    iteration_duration.............: avg=37.95ms min=17.83ms med=31.16ms max=294.8ms  p(90)=52.61ms p(95)=65.94ms
+    iterations.....................: 241    1.945958/s
+    vus............................: 0      min=0        max=1
+    vus_max........................: 6      min=6        max=6
+    NETWORK
+    data_received..................: 512 kB 4.1 kB/s
+    data_sent......................: 5.6 MB 45 kB/s
+create ✓ [ 100% ] 00/06 VUs  2m0s  2.00 iters/s
