@@ -19,7 +19,7 @@ Only Homebrew and Ansible are needed by hand; `provision.yml` installs the rest.
 
 ```
 brew install ansible
-ansible-galaxy collection install community.general
+ansible-galaxy collection install -r deploy/ansible/requirements.yml
 ```
 
 ### 3. Container runtime and cluster
@@ -267,6 +267,7 @@ The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colim
 | Builds land in Docker Desktop or OrbStack | Jenkins pins `DOCKER_HOST` to Colima. For your own shell, run `docker context use colima`. |
 | Jenkins does not start | `tail -100 ~/.jenkins/jenkins.log`. A JCasC error names the bad key in the template. |
 | Webhook builds do not start | `tail ~/.config/waldo-ngrok/ngrok.log`, and check Recent Deliveries on the GitHub webhook page. |
+| The logging deploy fails with `cluster_block_exception`, or Elasticsearch will not start | The VM disk is full: Elasticsearch stops writing at 95% (its flood-stage watermark) and starts moving shards away at 90%. `docker exec waldo-control-plane df -h /var` shows it. Unused images pile up in the kind node; the deploy prunes them after each rollout, and by hand it is `docker exec waldo-control-plane crictl --timeout 120s rmi --prune`. The build cache on the Mac can also be large: `docker builder prune`. |
 | Restart a service | `launchctl kickstart -k gui/$(id -u)/com.waldo.jenkins` (or `com.waldo.ngrok`) |
 
 ## Manual deploy (when Jenkins is down)

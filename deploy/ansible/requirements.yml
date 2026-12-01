@@ -1,0 +1,7 @@
+---
+# Collections the roles use: only community.general (the homebrew modules). Install with
+#   ansible-galaxy collection install -r deploy/ansible/requirements.yml
+# Pinned to the newest release that is more than two weeks old, like the other dependencies.
+collections:
+  - name: community.general
+    version: 14.0.1
