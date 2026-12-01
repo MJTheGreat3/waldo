@@ -184,3 +184,10 @@ button.small { padding: 4px 10px; font-size: 14px; }
 .audit { width: 100%; border-collapse: collapse; font-size: 14px; }
 .audit th, .audit td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
 @media (max-width: 480px) { .queue-item { grid-template-columns: minmax(0, 1fr); } }
+
+/* Admin */
+.admin form, .admin-roles { border-top: 1px solid #ddd; margin-top: 24px; padding-top: 8px; }
+.admin h2 { font-size: 18px; }
+.admin-user { padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+.admin-user h3 { margin: 0 0 4px; }
+.admin-roles form { border-top: none; margin-top: 0; padding-top: 0; }

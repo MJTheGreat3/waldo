@@ -9,6 +9,8 @@ import Footer from "./components/Footer";
 import NotificationsLink from "./components/NotificationsLink";
 import UserMenu from "./components/UserMenu";
 import Account from "./pages/Account";
+import Admin from "./pages/Admin";
+import RequireAdmin, { isAdmin } from "./admin/RequireAdmin";
 import RequireModerator from "./moderation/RequireModerator";
 import { isModerator } from "./moderation/text";
 import AuditTrail from "./pages/AuditTrail";
@@ -69,6 +71,7 @@ export default function App() {
               <NotificationsLink />
               <NavLink to="/listings/new">New listing</NavLink>
               {isModerator(user?.role) && <NavLink to="/moderation">Moderation</NavLink>}
+              {isAdmin(user?.role) && <NavLink to="/admin">Admin</NavLink>}
             </>
           )}
         </nav>
@@ -86,6 +89,14 @@ export default function App() {
           <Route path="/claims" element={signedIn(<Claims />)} />
           <Route path="/claims/:id" element={signedIn(<ClaimDetail />)} />
           <Route path="/moderation" element={<RequireModerator><ModerationQueue /></RequireModerator>} />
+          <Route
+            path="/admin"
+            element={
+              <RequireAdmin>
+                <Admin />
+              </RequireAdmin>
+            }
+          />
           <Route path="/moderation/audit" element={<RequireModerator><AuditTrail /></RequireModerator>} />
           <Route path="/listings" element={<Browse />} />
           <Route path="/listings/new" element={signedIn(<NewListing />)} />
