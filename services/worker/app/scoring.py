@@ -12,7 +12,7 @@ they are tuned on the labelled pairs.
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 WORD = re.compile(r"[^\W_]+")
@@ -72,6 +72,23 @@ class Config:
             ),
             window=timedelta(days=_float("MATCH_WINDOW_DAYS", 60)),
         )
+
+    def with_overrides(self, values: dict) -> "Config":
+        """The thresholds an admin set (app_settings, FR-026) on top of these. Unknown keys
+        and values that would leave the bands out of order are ignored, so a bad row can
+        never stop matching."""
+        t = self.thresholds
+        candidate = Thresholds(
+            high=float(values.get("match_high", t.high)),
+            medium=float(values.get("match_medium", t.medium)),
+            low=float(values.get("match_low", t.low)),
+            min_visual=float(values.get("match_min_visual", t.min_visual)),
+        )
+        if not 1 >= candidate.high > candidate.medium > candidate.low >= 0:
+            return self
+        if not 0 <= candidate.min_visual <= 1:
+            return self
+        return replace(self, thresholds=candidate)
 
 
 @dataclass(frozen=True)

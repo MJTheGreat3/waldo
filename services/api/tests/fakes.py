@@ -513,3 +513,30 @@ class InMemoryModeration:
                   if target_id is None or e.target_id == target_id]
         names = {u.id: u.display_name for u in self.users.users.values()}
         return [(e, names.get(e.actor_id)) for e in events[:100]]
+
+
+class InMemoryAdmin:
+    """Setting overrides and roles, audited into the claims fake's trail like the SQL one."""
+
+    def __init__(self, users, claims):
+        self.users = users
+        self.claims = claims
+        self.values: dict = {}
+
+    async def overrides(self):
+        return dict(self.values)
+
+    async def save(self, changes, before, admin_id):
+        from app.admin.catalog import SETTINGS_TARGET
+
+        self.values.update(changes)
+        self.claims._audit(admin_id, "settings.update", "settings", SETTINGS_TARGET,
+                           {k: {"from": before[k], "to": v} for k, v in changes.items()})
+
+    async def find_user(self, email):
+        return await self.users.get_by_email(email)
+
+    async def set_role(self, user, role, admin_id):
+        before, user.role = user.role, role
+        self.claims._audit(admin_id, "user.role", "user", user.id, {"from": before, "to": role})
+        return user

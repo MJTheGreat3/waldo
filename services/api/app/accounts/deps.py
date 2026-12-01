@@ -80,6 +80,13 @@ MODERATOR_ROLES = frozenset({"moderator"})
 SUSPENDED = "This account is suspended"
 
 
+async def current_admin(user: Annotated[User, Depends(current_user)]) -> User:
+    """The caller, if they are an admin (FR-026). Others get 404."""
+    if user.role != "admin":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    return user
+
+
 async def current_moderator(user: Annotated[User, Depends(current_user)]) -> User:
     """The caller, if they are a moderator. Others get 404, as if the page were not there."""
     if user.role not in MODERATOR_ROLES:

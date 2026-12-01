@@ -34,6 +34,7 @@ def test_upgrade_sql_renders(config, capsys):
     assert "CREATE TABLE claims" in sql
     assert "CREATE TABLE audit_events" in sql
     assert "CREATE TABLE reports" in sql
+    assert "CREATE TABLE app_settings" in sql
     assert "CREATE UNIQUE INDEX claims_one_accepted_per_listing" in sql
     assert "alembic_version" in sql
 

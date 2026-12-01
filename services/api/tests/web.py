@@ -14,6 +14,7 @@ from PIL import Image
 from app import main
 from app.settings import Settings
 from tests.fakes import (
+    InMemoryAdmin,
     InMemoryClaims,
     InMemoryListings,
     InMemoryMatches,
@@ -51,6 +52,7 @@ class Backend:
     notifications: InMemoryNotifications = field(init=False)
     claims: InMemoryClaims = field(init=False)
     moderation: InMemoryModeration = field(init=False)
+    admin: InMemoryAdmin = field(init=False)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
     def __post_init__(self):
@@ -58,6 +60,7 @@ class Backend:
         self.matches = InMemoryMatches(self.listings)
         self.notifications = InMemoryNotifications(self.listings)
         self.claims = InMemoryClaims(self.listings, self.users, self.notifications)
+        self.admin = InMemoryAdmin(self.users, self.claims)
         self.moderation = InMemoryModeration(
             self.listings, self.users, self.notifications, self.claims
         )

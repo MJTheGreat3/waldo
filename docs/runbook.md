@@ -196,14 +196,16 @@ tests/failure/inject.sh matcher       # one of: crash matcher storage database w
 
 Moderators review reported listings at `/moderation/reports` and can hide, restore or remove a listing, dismiss its reports, or suspend an ordinary user (ADR-013). Every action is in the audit trail, `/moderation/audit`.
 
-There is no screen for roles yet, so make someone a moderator in the database:
+Admins make moderators on the Admin page (ADR-014). The first admin, and any admin after that, is made in the database, which also works for moderators:
 
 ```
 kubectl --context kind-waldo -n waldo exec waldo-postgres-0 -- \
   psql -U waldo -d waldo -c "UPDATE users SET role = 'moderator' WHERE email = 'name@example.com'"
 ```
 
-The change applies on their next request; no new sign-in is needed. Set `role = 'user'` to take it back. A suspended account can be reinstated by a moderator, or here with `UPDATE users SET status = 'active' ...`.
+Use `role = 'admin'` for an admin. The change applies on their next request; no new sign-in is needed. Set `role = 'user'` to take it back. A suspended account can be reinstated by a moderator, or here with `UPDATE users SET status = 'active' ...`.
+
+Admin settings (match thresholds, upload limits) override the defaults from the next match job or upload. To go back to a default, delete its row: `DELETE FROM app_settings WHERE key = 'match_high'`.
 
 ## Vault
 
