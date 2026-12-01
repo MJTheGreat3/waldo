@@ -168,3 +168,19 @@ button.small { padding: 4px 10px; font-size: 14px; }
 .thread li.mine { background: #f4f7fb; }
 .thread li p { margin: 2px 0; }
 .claim-write { margin-top: 16px; }
+
+/* Moderation */
+.report-start { margin-top: 24px; }
+.report-form, .moderator-actions { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ddd; }
+.report-form h2, .moderator-actions h2 { font-size: 18px; }
+.moderation.card.wide { max-width: 860px; }
+.queue { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.queue-item { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+.queue-item img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: #eee; }
+.queue-item h2 { margin: 6px 0 2px; font-size: 18px; }
+.reports { margin: 8px 0; padding-left: 20px; }
+.reports p { margin: 2px 0 0; }
+.table-scroll { overflow-x: auto; }
+.audit { width: 100%; border-collapse: collapse; font-size: 14px; }
+.audit th, .audit td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+@media (max-width: 480px) { .queue-item { grid-template-columns: minmax(0, 1fr); } }

@@ -6,6 +6,8 @@ import { listings, type Listing } from "../api";
 import { formError } from "../auth/errors";
 import ClaimForm from "../claims/ClaimForm";
 import ListingClaims from "../claims/ListingClaims";
+import ModeratorActions from "../moderation/ModeratorActions";
+import ReportForm from "../moderation/ReportForm";
 import { formatDate, formatRange } from "../listings/dates";
 import { categoryLabel, EDITABLE } from "../listings/labels";
 import LoadProblem from "../listings/LoadProblem";
@@ -142,7 +144,11 @@ export default function ListingDetail() {
     ? OWNER_NOTES[listing.status]
     : listing.status === "claim_pending"
       ? "Someone's claim on this listing has been accepted, so it takes no new claims for now."
-      : undefined;
+      : listing.status === "hidden"
+        ? "Hidden by a moderator. Only its owner and moderators can see it."
+        : listing.status === "removed"
+          ? "Removed by a moderator."
+          : undefined;
 
   return (
     <article className="card wide">
@@ -164,6 +170,7 @@ export default function ListingDetail() {
       {note && <p className="notice">{note}</p>}
       {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} onDone={setDone} />}
       <ClaimForm listing={listing} />
+      <ModeratorActions listing={listing} onChange={setListing} />
       <PhotoGallery photos={listing.photos} title={listing.title} />
       <dl className="details">
         <dt>Category</dt>
@@ -184,6 +191,7 @@ export default function ListingDetail() {
       {listing.is_owner && listing.status !== "draft" && <ListingClaims listingId={listing.id} />}
       {listing.is_owner && listing.status === "active" && <ListingMatches listingId={listing.id} />}
       {listing.is_owner && EDITABLE.has(listing.status) && <PhotoManager listing={listing} onChange={setListing} />}
+      <ReportForm listing={listing} />
     </article>
   );
 }

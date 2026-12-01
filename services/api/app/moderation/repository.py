@@ -191,6 +191,9 @@ class SqlModerationRepository:
         except Conflict:
             await self.session.rollback()
             raise
+        # The update set updated_at in the database, which leaves it unloaded on this
+        # object; load it now, since an async session cannot do it lazily later.
+        await self.session.refresh(listing)
         return closed.rowcount
 
     async def dismiss(self, listing_id, moderator_id, note):

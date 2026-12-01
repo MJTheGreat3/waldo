@@ -62,7 +62,11 @@ def report(make_session, listing_id, reporter, reason="suspicious"):
 def act(make_session, listing_id, mod, action, before, after, note=None):
     async def fn(repo, session):
         target = await session.get(Listing, listing_id)
-        return await repo.act(ListingAction(target, mod, action, before, after, note))
+        closed = await repo.act(ListingAction(target, mod, action, before, after, note))
+        # The route builds its response from the same object right after; reading it must
+        # not need lazy IO (MissingGreenlet in an async session).
+        assert (target.status, target.updated_at is not None) == (after, True)
+        return closed
 
     return call(make_session, fn)
 
