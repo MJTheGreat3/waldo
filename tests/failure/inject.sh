@@ -176,12 +176,14 @@ scenario_database() {
   else
     bad "the api stayed ready with the database down"
   fi
-  code=$(curl -s -o "$WORK/body" -w '%{http_code}' "$BASE/api/listings")
-  case "$code" in
-    503) ok "a request gets 503" ;;
-    5??) ok "a request gets $code, an error and no false success"; info "SRS asks for a controlled 503; $code comes from the frontend's proxy because no api pod is ready" ;;
-    *) bad "a request got $code with the database down (before: $before)" ;;
-  esac
+  code=$(curl -s -o "$WORK/body" -D "$WORK/headers" -w '%{http_code}' --max-time 20 "$BASE/api/listings")
+  if [ "$code" = 503 ]; then
+    ok "a request gets a controlled 503"
+    grep -qi '^retry-after:' "$WORK/headers" && ok "it carries Retry-After" || bad "the 503 has no Retry-After"
+    info "body: $(cat "$WORK/body")"
+  else
+    bad "a request got $code with the database down (before: $before), expected 503"
+  fi
   say "   restore: postgres back to 1"
   k scale statefulset/waldo-postgres --replicas=1 >/dev/null
   wait_for 240 "postgres" "ready statefulset/waldo-postgres"

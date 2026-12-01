@@ -221,9 +221,11 @@ export const matches = {
 
 export type Notification = {
   id: string;
-  kind: "strong_match";
-  /** The caller's own listing it is about. */
+  kind: "strong_match" | "claim_received" | "claim_update";
+  /** The listing it is about: the reader's own, or for a claimant the one claimed. */
   listing: { id: string; kind: Kind; title: string };
+  /** For claim notifications. */
+  claim_id: string | null;
   created_at: string;
   read: boolean;
 };
@@ -234,4 +236,52 @@ export const notifications = {
   mine: (signal?: AbortSignal) => request<NotificationPage>("/me/notifications", { signal }),
   /** Marks the given ones read, or all of them without ids. */
   markRead: (ids?: string[]) => request<void>("/me/notifications/read", { method: "POST", body: ids ? { ids } : {} }),
+};
+
+export type ClaimStatus = "pending" | "info_requested" | "accepted" | "rejected" | "withdrawn" | "resolved" | "closed";
+export type ClaimRole = "claimant" | "owner" | "moderator";
+export type ClaimAction = "ask" | "answer" | "accept" | "reject" | "withdraw" | "resolve" | "message";
+
+export type ClaimSummary = {
+  id: string;
+  status: ClaimStatus;
+  /** The reader's part in it. */
+  role: ClaimRole;
+  /** The listing claimed. */
+  listing: { id: string; kind: Kind; title: string };
+  created_at: string;
+  updated_at: string;
+};
+
+export type ClaimMessage = {
+  id: number;
+  author: "claimant" | "owner" | "moderator" | "deleted";
+  body: string;
+  created_at: string;
+};
+
+export type Claim = ClaimSummary & {
+  /** Private: only the two sides and moderators ever see it. */
+  proof: string;
+  claimant_name: string;
+  owner_name: string;
+  match_id: string | null;
+  messages: ClaimMessage[];
+  /** What the reader may do next; the api refuses anything else. */
+  actions: ClaimAction[];
+};
+
+export const claims = {
+  create: (listingId: string, proof: string, matchId?: string) =>
+    request<Claim>(`/listings/${encodeURIComponent(listingId)}/claims`, {
+      method: "POST",
+      body: matchId ? { proof, match_id: matchId } : { proof },
+    }),
+  mine: (signal?: AbortSignal) => request<{ items: ClaimSummary[] }>("/me/claims", { signal }),
+  get: (id: string, signal?: AbortSignal) => request<Claim>(`/claims/${encodeURIComponent(id)}`, { signal }),
+  act: (id: string, action: ClaimAction, message?: string) =>
+    request<Claim>(`/claims/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+      body: message ? { message } : {},
+    }),
 };

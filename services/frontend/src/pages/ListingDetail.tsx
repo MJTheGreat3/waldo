@@ -4,6 +4,8 @@ import { Link, useLocation, useParams } from "react-router";
 import { useFocusOnChange, usePageTitle } from "../a11y";
 import { listings, type Listing } from "../api";
 import { formError } from "../auth/errors";
+import ClaimForm from "../claims/ClaimForm";
+import ListingClaims from "../claims/ListingClaims";
 import { formatDate, formatRange } from "../listings/dates";
 import { categoryLabel, EDITABLE } from "../listings/labels";
 import LoadProblem from "../listings/LoadProblem";
@@ -17,6 +19,8 @@ import type { CreatedState } from "./NewListing";
 
 const OWNER_NOTES: Partial<Record<Listing["status"], string>> = {
   draft: "Only you can see this draft. Publish it so others can find it.",
+  claim_pending: "You accepted a claim. Arrange the hand-over in the claim, then mark the item returned.",
+  resolved: "The item was returned through a claim.",
   closed: "You withdrew this listing. Only you can see it now.",
   hidden: "A moderator has hidden this listing while it is reviewed.",
   removed: "A moderator removed this listing.",
@@ -134,7 +138,11 @@ export default function ListingDetail() {
   const { listing } = state;
   const createdState = location.state as CreatedState | null;
   const created = createdState?.created && listing.status === "draft";
-  const note = listing.is_owner ? OWNER_NOTES[listing.status] : undefined;
+  const note = listing.is_owner
+    ? OWNER_NOTES[listing.status]
+    : listing.status === "claim_pending"
+      ? "Someone's claim on this listing has been accepted, so it takes no new claims for now."
+      : undefined;
 
   return (
     <article className="card wide">
@@ -155,6 +163,7 @@ export default function ListingDetail() {
       )}
       {note && <p className="notice">{note}</p>}
       {listing.is_owner && <OwnerActions listing={listing} onChange={setListing} onDone={setDone} />}
+      <ClaimForm listing={listing} />
       <PhotoGallery photos={listing.photos} title={listing.title} />
       <dl className="details">
         <dt>Category</dt>
@@ -172,6 +181,7 @@ export default function ListingDetail() {
       </dl>
       <h2>Description</h2>
       <p className="description">{listing.description}</p>
+      {listing.is_owner && listing.status !== "draft" && <ListingClaims listingId={listing.id} />}
       {listing.is_owner && listing.status === "active" && <ListingMatches listingId={listing.id} />}
       {listing.is_owner && EDITABLE.has(listing.status) && <PhotoManager listing={listing} onChange={setListing} />}
     </article>
