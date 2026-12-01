@@ -286,3 +286,5 @@ cd deploy/ansible && ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
 The playbook recreates the cluster. Then rerun the Jenkins job on `main`. To rebuild Jenkins too, remove `~/.jenkins` and rerun `provision.yml`.
+
+The full checklist, with the checks, what is likely to go wrong, and a sheet for the result, is [rebuild.md](rebuild.md). Repopulate the new cluster with `deploy/backup/restore.sh` for real data, or `tests/demo/seed.py` for demo data.
