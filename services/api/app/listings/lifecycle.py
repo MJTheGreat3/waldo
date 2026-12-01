@@ -25,10 +25,11 @@ TRANSITIONS = {
     for t in [
         Transition("publish", frozenset({"draft"}), "active", frozenset({OWNER})),
         Transition("withdraw", frozenset({"draft", "active"}), "closed", frozenset({OWNER})),
-        # Driven by the claim flow in P2b.
+        # Driven by the claim flow (claims/rules.py): accepting a claim, the accepted claim
+        # being rejected or withdrawn, and the return being confirmed.
         Transition("claim", frozenset({"active"}), "claim_pending", frozenset({SYSTEM})),
         Transition("release", frozenset({"claim_pending"}), "active", frozenset({SYSTEM})),
-        Transition("resolve", frozenset({"claim_pending"}), "resolved", frozenset({OWNER})),
+        Transition("resolve", frozenset({"claim_pending"}), "resolved", frozenset({SYSTEM})),
         Transition("close", frozenset({"resolved"}), "closed", frozenset({OWNER, SYSTEM})),
         # Moderation, also P2b.
         Transition(

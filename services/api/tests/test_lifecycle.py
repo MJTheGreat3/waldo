@@ -11,7 +11,7 @@ from app.listings import lifecycle
         ("withdraw", "active", "owner", "closed"),
         ("claim", "active", "system", "claim_pending"),
         ("release", "claim_pending", "system", "active"),
-        ("resolve", "claim_pending", "owner", "resolved"),
+        ("resolve", "claim_pending", "system", "resolved"),
         ("close", "resolved", "owner", "closed"),
         ("hide", "active", "moderator", "hidden"),
         ("restore", "hidden", "moderator", "active"),
@@ -30,6 +30,7 @@ def test_allowed_transitions(action, current, actor, expected):
         ("withdraw", "claim_pending", "owner"),  # a claim is in progress
         ("withdraw", "resolved", "owner"),
         ("claim", "active", "owner"),  # only the claim flow moves it
+        ("resolve", "claim_pending", "owner"),  # resolved through the accepted claim
         ("hide", "active", "owner"),  # moderators only
         ("restore", "removed", "moderator"),  # removal is final
         ("publish", "removed", "owner"),

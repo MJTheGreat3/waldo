@@ -14,6 +14,7 @@ from PIL import Image
 from app import main
 from app.settings import Settings
 from tests.fakes import (
+    InMemoryClaims,
     InMemoryListings,
     InMemoryMatches,
     InMemoryNotifications,
@@ -47,12 +48,14 @@ class Backend:
     matching: RecordingMatchQueue = field(default_factory=RecordingMatchQueue)
     matches: InMemoryMatches = field(init=False)
     notifications: InMemoryNotifications = field(init=False)
+    claims: InMemoryClaims = field(init=False)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
     def __post_init__(self):
         self.photos.listings = self.listings
         self.matches = InMemoryMatches(self.listings)
         self.notifications = InMemoryNotifications(self.listings)
+        self.claims = InMemoryClaims(self.listings, self.users, self.notifications)
         self.users.on_delete.append(self._cascade)
 
     def _cascade(self, user_id):
@@ -62,6 +65,12 @@ class Backend:
             del self.listings.listings[listing_id]
         for photo_id in [p.id for p in self.photos.photos.values() if p.listing_id in gone]:
             del self.photos.photos[photo_id]
+        # Claims go with their claimant and with their listing.
+        for claim_id in [
+            c.id for c in self.claims.claims.values()
+            if c.claimant_id == user_id or c.listing_id in gone
+        ]:
+            del self.claims.claims[claim_id]
 
 
 def image_bytes(fmt="JPEG", size=(800, 600), mode="RGB", color=(30, 90, 200), **save) -> bytes:

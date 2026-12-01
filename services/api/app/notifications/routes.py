@@ -32,6 +32,7 @@ async def my_notifications(user: CurrentUser, notes: Notifications) -> Notificat
                 id=n.id,
                 kind=n.kind,
                 listing=MyListing(id=listing.id, kind=listing.kind, title=listing.title),
+                claim_id=n.claim_id,
                 created_at=n.created_at,
                 read=n.read_at is not None,
             )

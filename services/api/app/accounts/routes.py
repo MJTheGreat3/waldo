@@ -27,6 +27,7 @@ from app.accounts.schemas import (
     UserOut,
 )
 from app.accounts.sessions import Session, SessionStore
+from app.claims.repository import Claims
 from app.models import User
 from app.photos.deps import Photos
 from app.photos.storage import PhotoStore, StorageError, full_key, get_store, thumb_key
@@ -224,6 +225,7 @@ async def delete_account(
     sessions: Sessions,
     settings: Config,
     redis: RedisClient,
+    claims: Claims,
 ) -> None:
     """Delete the account, its listings and their photos, and end every session.
 
@@ -234,6 +236,8 @@ async def delete_account(
     await _recheck_password(user, body.password, redis, settings)
     user_id = user.id
     photo_ids = await photos.ids_owned_by(user_id)
+    # The account's claims go with it; a listing one of them held is open again.
+    await claims.release_for_claimant(user_id)
     await repo.delete(user)
     keys = [key for pid in photo_ids for key in (full_key(pid), thumb_key(pid))]
     left_behind = 0
