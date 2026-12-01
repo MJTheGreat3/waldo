@@ -103,3 +103,23 @@
     kubectl --context {{ helm_deploy_kube_context }} -n {{ helm_deploy_namespace }}
     rollout status deployment -l app.kubernetes.io/part-of=waldo --timeout={{ helm_deploy_rollout_timeout }}
   changed_when: false
+
+# Every build pulls its images into the kind node by a new tag, and nothing removed the old
+# ones: by 2026-12-01 they filled the VM disk past Elasticsearch's flood-stage watermark,
+# which made the logging deploy fail. Prune the images no container uses, now that the
+# rollout is done; a rollback pulls its images from Docker Hub again. kind nodes are Docker
+# containers named like the Kubernetes nodes. Housekeeping must not fail a deploy.
+- name: List the kind nodes
+  ansible.builtin.command: >
+    kubectl --context {{ helm_deploy_kube_context }} get nodes --output name
+  register: helm_deploy_nodes
+  changed_when: false
+
+- name: Remove images no container uses from the kind nodes
+  ansible.builtin.command: >
+    docker --context {{ helm_deploy_docker_context }} exec {{ item | replace('node/', '') }}
+    crictl --timeout {{ helm_deploy_prune_timeout }} rmi --prune
+  loop: "{{ helm_deploy_nodes.stdout_lines }}"
+  register: helm_deploy_prune
+  changed_when: "'Deleted' in helm_deploy_prune.stdout"
+  failed_when: false

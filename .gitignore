@@ -14,3 +14,4 @@ build/
 kubeconfig*
 reports/
 .cosign-docker/
+.push-docker/
