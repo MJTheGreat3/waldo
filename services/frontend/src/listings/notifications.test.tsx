@@ -13,6 +13,7 @@ function note(id: string, overrides: Partial<Notification> = {}): Notification {
     id,
     kind: "strong_match",
     listing: { id: "mine-1", kind: "lost", title: "Blue umbrella" },
+    claim_id: null,
     created_at: "2026-11-30T07:00:00Z",
     read: false,
     ...overrides,

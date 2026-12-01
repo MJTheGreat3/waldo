@@ -10,6 +10,8 @@ import NotificationsLink from "./components/NotificationsLink";
 import UserMenu from "./components/UserMenu";
 import Account from "./pages/Account";
 import Browse from "./pages/Browse";
+import ClaimDetail from "./pages/ClaimDetail";
+import Claims from "./pages/Claims";
 import EditListing from "./pages/EditListing";
 import Home from "./pages/Home";
 import ListingDetail from "./pages/ListingDetail";
@@ -57,6 +59,9 @@ export default function App() {
             <>
               <NavLink to="/me/listings">My listings</NavLink>
               <NavLink to="/matches">Matches</NavLink>
+              <NavLink to="/claims" end>
+                Claims
+              </NavLink>
               <NotificationsLink />
               <NavLink to="/listings/new">New listing</NavLink>
             </>
@@ -73,6 +78,8 @@ export default function App() {
           <Route path="/me/listings" element={signedIn(<MyListings />)} />
           <Route path="/matches" element={signedIn(<Matches />)} />
           <Route path="/notifications" element={signedIn(<Notifications />)} />
+          <Route path="/claims" element={signedIn(<Claims />)} />
+          <Route path="/claims/:id" element={signedIn(<ClaimDetail />)} />
           <Route path="/listings" element={<Browse />} />
           <Route path="/listings/new" element={signedIn(<NewListing />)} />
           <Route path="/listings/:id" element={<ListingDetail />} />
