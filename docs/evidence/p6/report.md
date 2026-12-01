@@ -29,6 +29,19 @@ Passes: zero failed requests across four rolling restarts. Run at 14:29 UTC on m
 - Rolling restarts during the traffic: waldo-api 14:30:10 to 14:30:26, waldo-matcher to 14:30:32, waldo-frontend to 14:30:38, waldo-worker to 14:30:44.
 - An earlier run used `http_req_failed: ["count==0"]`. k6 rejects that, because `http_req_failed` is a rate, so it sent no traffic and proved nothing. #83 changed the threshold to `rate==0`.
 
+## Listing creation: `tests/load/create.sh` (NFR-002, `nfr-002/`)
+
+Passes. NFR-002 asks for listing creation to return within 3 seconds, not counting asynchronous matching. Run on 2026-12-02 at 14:35 UTC on the server, with the default settings (#102): 6 throwaway accounts, 2 listings a second for 2 minutes, each listing created and given a photo, all accounts deleted at the end.
+
+| | p95 | max | limit |
+|---|---|---|---|
+| `POST /listings` (NFR-002) | 25.66 ms | 187 ms | 3,000 ms |
+| photo upload | 40.71 ms | 282 ms | 5,000 ms (the test's own) |
+
+- 241 iterations, 0 of 494 requests failed, 482 of 482 checks passed; k6 exited 0.
+- The listings stayed drafts, so nothing was matched and nobody was notified.
+- The first trial runs of the script failed: 1 of 240, then 40 of 121 listings created, the rest 401. Two cookie bugs in the test, not the api: k6 empties each VU's cookie jar between iterations, and registering the accounts one after another in one jar ended each previous account's session. Both are fixed in #102.
+
 ## Failure injection: `tests/failure/inject.sh` (SRS section 11)
 
 Run on the server on 2026-12-01 between 05:28 and 05:33 UTC, all six scenarios in one go: 19 of 20 checks passed. The 20th was a bug in the script, not in the system (below). The raw `results.txt` and console output are on the server Mac in `~/waldo-failure-report/`; this section is the record kept in the repository.
