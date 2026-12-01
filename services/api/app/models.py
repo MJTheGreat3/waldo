@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import BigInteger, Computed, DateTime, Float, ForeignKey, Integer, String, func
-from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ROLES = ("user", "moderator", "admin")
@@ -174,7 +174,8 @@ NOTIFICATION_KINDS = ("strong_match",)
 
 
 class Notification(Base):
-    """An in-app message to one user (FR-017). Written by the worker, read here."""
+    """An in-app message to one user (FR-017, FR-025): the worker writes match ones,
+    the claim flow writes claim ones."""
 
     __tablename__ = "notifications"
 
@@ -185,7 +186,76 @@ class Notification(Base):
     match_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("matches.id", ondelete="CASCADE")
     )
+    claim_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("claims.id", ondelete="CASCADE")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Claim(Base):
+    """A request to the owner of a listing: "this is mine" or "I found this" (FR-018).
+
+    The proof is private (NFR-010): only the claimant, the listing's owner and
+    moderators can read it. Statuses and who may change them are in claims/rules.py.
+    """
+
+    __tablename__ = "claims"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    listing_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("listings.id", ondelete="CASCADE"))
+    claimant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # The match that led to it, if any.
+    match_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("matches.id", ondelete="SET NULL")
+    )
+    status: Mapped[str] = mapped_column(String(16), default="pending")
+    proof: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class ClaimMessage(Base):
+    """A question, answer or note in a claim's private thread."""
+
+    __tablename__ = "claim_messages"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    claim_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("claims.id", ondelete="CASCADE"))
+    # Kept when the author deletes their account; the thread shows "deleted user".
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    body: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AuditEvent(Base):
+    """A security-sensitive or moderation action (FR-024): who, what, on what, when.
+
+    The target has no foreign key, so the record outlives what it points at, and
+    the actor becomes NULL when their account is deleted. `details` holds ids and
+    statuses, never claim text or contact details.
+    """
+
+    __tablename__ = "audit_events"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    action: Mapped[str] = mapped_column(String(40))
+    target_type: Mapped[str] = mapped_column(String(16))
+    target_id: Mapped[uuid.UUID] = mapped_column()
+    details: Mapped[dict] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

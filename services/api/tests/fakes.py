@@ -4,9 +4,21 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.accounts.repository import EmailTaken
+from app.claims.repository import Conflict
+from app.claims.rules import OPEN
 from app.listings.repository import MAX_WORDS, WORD
 from app.matches.repository import OwnerMatch
-from app.models import Listing, ListingEvent, ListingPhoto, Match, Notification, User
+from app.models import (
+    AuditEvent,
+    Claim,
+    ClaimMessage,
+    Listing,
+    ListingEvent,
+    ListingPhoto,
+    Match,
+    Notification,
+    User,
+)
 from app.photos.repository import TooManyPhotos
 from app.photos.storage import StorageError
 
@@ -261,11 +273,11 @@ class InMemoryNotifications:
         self.listings = listings
         self.items: list[Notification] = []
 
-    def add(self, user_id, listing_id, minutes_ago=0):
+    def add(self, user_id, listing_id, minutes_ago=0, kind="strong_match", claim_id=None):
         n = Notification(
-            id=uuid.uuid4(), user_id=user_id, kind="strong_match", listing_id=listing_id,
-            match_id=None, created_at=datetime.now(UTC) - timedelta(minutes=minutes_ago),
-            read_at=None,
+            id=uuid.uuid4(), user_id=user_id, kind=kind, listing_id=listing_id,
+            match_id=None, claim_id=claim_id,
+            created_at=datetime.now(UTC) - timedelta(minutes=minutes_ago), read_at=None,
         )
         self.items.append(n)
         return n
@@ -290,3 +302,126 @@ class InMemoryNotifications:
                 n.read_at = datetime.now(UTC)
                 changed += 1
         return changed
+
+
+class InMemoryClaims:
+    """The SQL rules: compare-and-set changes, one open claim per claimant and
+    listing, one accepted claim per listing, and everything a change writes."""
+
+    def __init__(self, listings, users, notifications):
+        self.listings = listings
+        self.users = users
+        self.notifications = notifications
+        self.claims: dict[uuid.UUID, Claim] = {}
+        self.thread: list[ClaimMessage] = []
+        self.audits: list[AuditEvent] = []
+
+    def _note(self, user_ids, kind, listing_id, claim_id):
+        for u in dict.fromkeys(user_ids):
+            self.notifications.add(u, listing_id, kind=kind, claim_id=claim_id)
+
+    def _audit(self, actor_id, action, target_type, target_id, details):
+        self.audits.append(
+            AuditEvent(
+                id=len(self.audits) + 1, actor_id=actor_id, action=action,
+                target_type=target_type, target_id=target_id, details=details,
+                created_at=datetime.now(UTC),
+            )
+        )
+
+    async def create(self, listing, claimant_id, proof, match_id):
+        if any(
+            c.listing_id == listing.id and c.claimant_id == claimant_id and c.status in OPEN
+            for c in self.claims.values()
+        ):
+            raise Conflict("You already have an open claim on this listing")
+        now = datetime.now(UTC)
+        claim = Claim(
+            id=uuid.uuid4(), listing_id=listing.id, claimant_id=claimant_id, match_id=match_id,
+            status="pending", proof=proof, created_at=now, updated_at=now,
+        )
+        self.claims[claim.id] = claim
+        self._note([listing.owner_id], "claim_received", listing.id, claim.id)
+        self._audit(claimant_id, "claim.create", "claim", claim.id,
+                    {"listing_id": str(listing.id)})
+        return claim
+
+    async def get(self, claim_id):
+        claim = self.claims.get(claim_id)
+        listing = claim and self.listings.listings.get(claim.listing_id)
+        return (claim, listing) if listing else None
+
+    async def messages(self, claim_id):
+        return [m for m in self.thread if m.claim_id == claim_id]
+
+    async def names(self, user_ids):
+        return {u: self.users.users[u].display_name for u in user_ids if u in self.users.users}
+
+    async def for_user(self, user_id):
+        rows = [
+            (c, self.listings.listings[c.listing_id])
+            for c in self.claims.values()
+            if c.listing_id in self.listings.listings
+            and (c.claimant_id == user_id
+                 or self.listings.listings[c.listing_id].owner_id == user_id)
+        ]
+        return sorted(rows, key=lambda r: r[0].updated_at, reverse=True)
+
+    async def apply(self, change):
+        claim = self.claims[change.claim.id]
+        listing = self.listings.listings[claim.listing_id]
+        # The route checked a copy; a real race shows up as a status mismatch.
+        if claim.status != change.claim.status:
+            raise Conflict("The claim changed in the meantime; reload it")
+        if change.listing_status and listing.status != change.listing_status[0]:
+            raise Conflict("The listing changed in the meantime; reload it")
+        if change.status == "accepted" and any(
+            c.listing_id == listing.id and c.status == "accepted" and c.id != claim.id
+            for c in self.claims.values()
+        ):
+            raise Conflict("Another claim on this listing was accepted")
+        now = datetime.now(UTC)
+        claim.status, claim.updated_at = change.status, now
+        if change.listing_status:
+            before, after = change.listing_status
+            self.listings._event(listing, change.actor_id, before, after)
+            listing.status = after
+        if change.message:
+            self.thread.append(
+                ClaimMessage(id=len(self.thread) + 1, claim_id=claim.id,
+                             author_id=change.actor_id, body=change.message, created_at=now)
+            )
+        if change.close_others:
+            for other in self.claims.values():
+                if other.listing_id == listing.id and other.id != claim.id \
+                        and other.status in OPEN:
+                    other.status, other.updated_at = "closed", now
+                    self._note([other.claimant_id], "claim_update", listing.id, other.id)
+        self._note(change.notify, "claim_update", listing.id, claim.id)
+        if change.audit is not None:
+            self._audit(change.actor_id, f"claim.{change.action}", "claim", claim.id,
+                        change.audit)
+        return claim
+
+    async def close_open(self, listing_id, actor_id):
+        closed = 0
+        for c in self.claims.values():
+            if c.listing_id == listing_id and c.status in OPEN:
+                c.status, c.updated_at = "closed", datetime.now(UTC)
+                self._note([c.claimant_id], "claim_update", listing_id, c.id)
+                closed += 1
+        return closed
+
+    async def release_for_claimant(self, user_id):
+        released = 0
+        for c in self.claims.values():
+            listing = self.listings.listings.get(c.listing_id)
+            if c.claimant_id == user_id and c.status == "accepted" and listing \
+                    and listing.status == "claim_pending":
+                self.listings._event(listing, None, "claim_pending", "active")
+                listing.status = "active"
+                released += 1
+        return released
+
+    async def audit(self, actor_id, action, target_type, target_id, details):
+        self._audit(actor_id, action, target_type, target_id, details)

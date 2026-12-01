@@ -11,8 +11,11 @@ from app.matches.schemas import MyListing
 
 class NotificationOut(BaseModel):
     id: uuid.UUID
-    kind: Literal["strong_match"]
-    listing: MyListing = Field(description="The caller's listing it is about")
+    kind: Literal["strong_match", "claim_received", "claim_update"]
+    listing: MyListing = Field(
+        description="The listing it is about: the caller's own, or for a claimant the one claimed"
+    )
+    claim_id: uuid.UUID | None = Field(None, description="For claim notifications")
     created_at: datetime
     read: bool
 

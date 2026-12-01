@@ -5,6 +5,7 @@ import pytest
 
 from app import main
 from app.accounts.deps import get_redis, get_repo
+from app.claims.repository import get_claims
 from app.listings.routes import get_listings
 from app.matches.routes import get_matches
 from app.matching import get_match_queue
@@ -28,6 +29,7 @@ def backend():
     overrides[get_match_queue] = lambda: b.matching
     overrides[get_matches] = lambda: b.matches
     overrides[get_notifications] = lambda: b.notifications
+    overrides[get_claims] = lambda: b.claims
     yield b
     overrides.clear()
 

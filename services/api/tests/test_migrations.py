@@ -31,6 +31,9 @@ def test_upgrade_sql_renders(config, capsys):
     assert "CREATE TABLE matches" in sql
     assert "CREATE TABLE match_feedback" in sql
     assert "CREATE TABLE notifications" in sql
+    assert "CREATE TABLE claims" in sql
+    assert "CREATE TABLE audit_events" in sql
+    assert "CREATE UNIQUE INDEX claims_one_accepted_per_listing" in sql
     assert "alembic_version" in sql
 
 

@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.accounts.deps import current_user, optional_session
 from app.accounts.sessions import Session
+from app.claims.repository import Claims
 from app.db import get_db
 from app.listings import lifecycle
 from app.listings.repository import ListingRepository, SqlListingRepository
@@ -145,6 +146,7 @@ async def _act(
     repo: ListingRepository,
     photos: Photos,
     matching: MatchQueue,
+    claims: Claims | None = None,
 ):
     listing = await owned(repo, listing_id, user)
     try:
@@ -159,6 +161,9 @@ async def _act(
         "listing status changed",
         extra={"listing_id": str(listing.id), "action": action, "status": target},
     )
+    # Withdrawn: nobody can act on its claims any more, so they close (ADR-012).
+    if target == "closed" and claims is not None:
+        await claims.close_open(listing.id, user.id)
     # A listing that leaves active keeps its matches, but they stop being shown.
     if target == "active":
         await matching.listing_changed(listing.id)
@@ -174,9 +179,14 @@ async def publish_listing(
 
 @router.post("/listings/{listing_id}/withdraw")
 async def withdraw_listing(
-    listing_id: uuid.UUID, user: CurrentUser, repo: Repo, photos: Photos, matching: Matching
+    listing_id: uuid.UUID,
+    user: CurrentUser,
+    repo: Repo,
+    photos: Photos,
+    matching: Matching,
+    claims: Claims,
 ) -> ListingOut:
-    return await _act("withdraw", listing_id, user, repo, photos, matching)
+    return await _act("withdraw", listing_id, user, repo, photos, matching, claims)
 
 
 @router.get("/me/listings")
