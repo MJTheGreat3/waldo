@@ -338,3 +338,27 @@ export const moderation = {
       { signal },
     ),
 };
+
+export type AppSetting = {
+  key: string;
+  label: string;
+  help: string;
+  kind: "float" | "int";
+  minimum: number;
+  maximum: number;
+  value: number;
+  default: number;
+  /** An admin has overridden the default. */
+  changed: boolean;
+};
+
+export type AdminUser = { id: string; email: string; display_name: string; role: string; status: string };
+
+export const admin = {
+  settings: (signal?: AbortSignal) => request<{ items: AppSetting[] }>("/admin/settings", { signal }),
+  saveSettings: (values: Record<string, number>) =>
+    request<{ items: AppSetting[] }>("/admin/settings", { method: "PUT", body: { values } }),
+  findUser: (email: string) => request<AdminUser>("/admin/users/find", { method: "POST", body: { email } }),
+  setRole: (userId: string, role: "user" | "moderator") =>
+    request<AdminUser>(`/admin/users/${encodeURIComponent(userId)}/role`, { method: "POST", body: { role } }),
+};

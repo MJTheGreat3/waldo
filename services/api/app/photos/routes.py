@@ -32,6 +32,10 @@ STORAGE_DOWN = "Photo storage is unavailable. Try again shortly."
 PHOTO_NOT_FOUND = "Photo not found"
 
 
+def _too_many(limit: int) -> str:
+    return f"A listing can have at most {limit} photo{'' if limit == 1 else 's'}"
+
+
 def _editable(listing: Listing) -> None:
     if listing.status not in lifecycle.EDITABLE:
         raise HTTPException(
@@ -68,7 +72,7 @@ async def upload_photo(
     limit = limits["max_photos_per_listing"]
     max_bytes = limits["max_photo_mb"] * catalog.MB
     if await photos.count(listing.id) >= limit:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"A listing can have at most {limit} photos")
+        raise HTTPException(status.HTTP_409_CONFLICT, _too_many(limit))
     allowed, retry = await allow(redis, f"photos:{user.id}", settings.photo_uploads_per_hour, 3600)
     if not allowed:
         raise HTTPException(
@@ -107,7 +111,7 @@ async def upload_photo(
     except TooManyPhotos:
         await _remove_objects(store, photo_id)
         raise HTTPException(
-            status.HTTP_409_CONFLICT, f"A listing can have at most {limit} photos"
+            status.HTTP_409_CONFLICT, _too_many(limit)
         ) from None
     except BaseException:
         await _remove_objects(store, photo_id)

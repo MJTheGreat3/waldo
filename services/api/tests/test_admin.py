@@ -54,7 +54,7 @@ def test_upload_limits_apply_at_once(admin, alice, backend):
     assert alice.upload(listing["id"]).status_code == 201
     second = alice.upload(listing["id"])
     assert (second.status_code, second.json()["detail"]) == (
-        409, "A listing can have at most 1 photos",
+        409, "A listing can have at most 1 photo",
     )
     other = create(alice, photo=False)
     big = image_bytes("PNG", size=(1500, 1500), mode="RGB", color=(1, 2, 3), compress_level=0)
