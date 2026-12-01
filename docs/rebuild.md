@@ -12,7 +12,7 @@ Write down the time at each step in the result table at the end. The exit is not
 - [ ] Take a backup, with Vault: `VAULT=1 deploy/backup/backup.sh`. Vault comes back sealed afterwards; unseal it with `cd deploy/ansible && ansible-playbook provision.yml -e @~/.waldo-secrets.yml --tags vault`. Note the folder it prints.
 - [ ] Copy these off the Mac, to somewhere you trust with passwords: `~/.waldo-secrets.yml`, `~/.vault-secrets/`, `~/.jenkins-secrets/`, and the backup folder. The backup holds user data.
 - [ ] `~/.waldo-secrets.yml` has all of: `DOCKERHUB_USER`, `DOCKERHUB_TOKEN`, `GITHUB_USER`, `GITHUB_TOKEN`, `COSIGN_KEY`, `COSIGN_PASSWORD`, `ngrok_authtoken`, `ngrok_domain`, under the keys the runbook shows. A rebuild reads every secret from this file; one missing is found out half-way.
-- [ ] Note the starting state: `DEMO_PASSWORD=x tests/demo/prepare.sh` (it makes four demo accounts; run `tests/demo/cleanup.sh` after), and the commit being served at `http://localhost:8080`.
+- [ ] Note the starting state: `DEMO_PASSWORD=<10 or more characters> tests/demo/prepare.sh` (it makes four demo accounts; run `tests/demo/cleanup.sh` with the same password after), and the commit being served at `http://localhost:8080`.
 - [ ] Note the current `main` commit: `git rev-parse --short=8 origin/main`. The rebuilt cluster has to serve this one.
 
 ## Level 1: rebuild the cluster
