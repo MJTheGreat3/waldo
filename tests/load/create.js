@@ -55,6 +55,9 @@ export function setup() {
   for (let i = 0; i < USERS; i++) {
     const email = `nfr002-${RUN}-${i}@example.com`;
     const password = `Nfr002-${RUN}-${i}-pass`;
+    // Signing up starts a new session and ends the one the cookie holds, so each account
+    // registers with an empty jar; otherwise only the last account would stay signed in.
+    http.cookieJar().clear(BASE);
     const res = http.post(
       `${BASE}/api/auth/register`,
       JSON.stringify({ email, display_name: `NFR-002 ${i}`, password }),
@@ -76,7 +79,8 @@ export function setup() {
 export default function (data) {
   const me = data.accounts[(__VU - 1) % data.accounts.length];
   const jar = http.cookieJar();
-  if (__ITER === 0) jar.set(BASE, "waldo_session", me.session, { path: "/" });
+  // k6 empties the jar between iterations, so the session goes in every time.
+  jar.set(BASE, "waldo_session", me.session, { path: "/" });
   const headers = { ...json, "X-CSRF-Token": me.csrf };
 
   const created = http.post(
