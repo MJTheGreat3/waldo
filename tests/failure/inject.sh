@@ -116,8 +116,12 @@ scenario_crash() {
   else
     bad "the api did not answer within 120 s of its pod being deleted"
   fi
-  new=$(k get pod -l app.kubernetes.io/name=waldo-api -o jsonpath='{.items[0].metadata.name}')
-  [ "$new" != "$old" ] && ok "Kubernetes made a replacement pod ($old -> $new)" || bad "no replacement pod"
+  # The old pod keeps serving through its preStop delay, so the api can answer before it is
+  # gone; wait until it is, then the remaining ready pod is the replacement.
+  wait_for 120 "the old api pod to go" '! k get pod "$old" >/dev/null 2>&1' || true
+  new=$(k get pod -l app.kubernetes.io/name=waldo-api \
+    -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==true)]}{.metadata.name}{"\n"}{end}' | head -1)
+  [ -n "$new" ] && [ "$new" != "$old" ] && ok "Kubernetes made a replacement pod ($old -> $new)" || bad "no replacement pod"
   info "restarts of pods in the namespace: $(k get pods --no-headers | awk '{s+=$4} END {print s+0}')"
 }
 
