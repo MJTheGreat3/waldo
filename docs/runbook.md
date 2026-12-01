@@ -169,6 +169,31 @@ A shadow canary runs a candidate model beside the served one (ADR-011). The firs
 - **Roll back.** Set `matcher.canary.enabled: false`. Nothing the canary produced was stored, so there is nothing to clean up.
 - **A new candidate.** Add its weights as a layer and a manifest in the matcher image (as `model-int8` in the Dockerfile), let the gate score it, then point `matcher.canary.modelDir` at it.
 
+## Backup and restore
+
+`deploy/backup/backup.sh` saves what Waldo cannot rebuild, and `deploy/backup/restore.sh` puts it back. `tests/backup/test.sh` proves the round trip. Run all three on the server Mac from the repo root.
+
+```
+deploy/backup/backup.sh                  # to ~/waldo-backups/<UTC time>, mode 700
+VAULT=1 deploy/backup/backup.sh          # and Vault's data volume
+deploy/backup/restore.sh <directory>     # replaces the database and every photo
+tests/backup/test.sh                     # the round trip, on a throwaway account
+```
+
+| Data | Backed up | How it comes back |
+| --- | --- | --- |
+| Postgres: accounts, listings, claims, matches, embeddings, audit trail, settings | yes, `pg_dump` custom format | `pg_restore` into an emptied schema |
+| Photos in SeaweedFS | yes, every object in one tar | put back object by object |
+| Vault's data volume `waldo-vault-data` | with `VAULT=1` | stop `waldo-vault`, unpack the tar into the volume, start it and unseal (`provision.yml --tags vault`). The unseal key and root token are in `~/.vault-secrets/init.json` and must be saved separately |
+| `~/.waldo-secrets.yml`, `~/.vault-secrets`, `~/.jenkins-secrets` | no | keep a copy off this Mac, in a password manager |
+| Redis: sessions and the job queue | no | sessions end (everyone signs in again); a job lost from the queue is queued again when its listing changes |
+| Elasticsearch logs, Prometheus metrics | no | two days of history, not worth keeping |
+
+- The photos are copied first and the database second. A photo row is written only after its objects, so the dump never points at an object the tar lacks. A photo uploaded between the two steps can exist without a row; it costs space and nothing else.
+- A backup is personal data: emails, password hashes, listings and photos. The directory is created with mode 700. It is not scheduled and not encrypted: copy it off this Mac only to somewhere you would trust with the user data.
+- Restore stops the api and the worker for a minute or two, so nothing writes while the schema is replaced. The api's migration step runs on start and finds the restored schema already at its version.
+- `tests/backup/test.sh` makes an account with one listing and one photo, backs up, deletes the rows and the object, restores, and checks: the listing answers again, the account signs in with its old password, the photo is byte for byte the same, and the migration version, the row counts and the object count match. Results go to `reports/backup/results.txt`. It should run when nothing else is using the cluster, because the restore replaces the whole database.
+
 ## Failure injection
 
 `tests/failure/inject.sh` runs the failure scenarios of SRS section 11 on the running cluster. It breaks one thing at a time, checks what a user sees and what the system does, restores it, and checks that it recovers by itself. Run it on the server Mac from the repo root.
