@@ -333,15 +333,32 @@ pipeline {
           steps {
             withVault(vaultSecrets: [[path: 'waldo/ci/dockerhub', engineVersion: 2,
                                       secretValues: [[envVar: 'DOCKERHUB_PSW', vaultKey: 'token']]]]) {
-              sh 'echo "${DOCKERHUB_PSW}" | docker login -u "${DOCKERHUB_USR}" --password-stdin'
               script {
-                SERVICES.each { svc ->
-                  sh "docker push \"\${DOCKERHUB_USR}/waldo-${svc.name}:\${IMAGE_TAG}\""
+                withEnv(["SERVICE_NAMES=${SERVICES.collect { it.name }.join(' ')}"]) {
+                  // `docker login` on macOS stores the token in the login keychain, and with
+                  // the keychain locked (screen locked, Mac asleep) login and logout wait for a
+                  // dialog nobody sees: main #97 hung for an hour that way. The push uses its
+                  // own config instead, holding only this login, deleted afterwards. A config
+                  // with an `auths` entry makes the CLI read it rather than a credential
+                  // helper. DOCKER_CONFIG also hides the current context, so DOCKER_HOST
+                  // keeps the push on the same daemon.
+                  sh '''
+                    set +x
+                    host=$(docker context inspect --format '{{.Endpoints.docker.Host}}')
+                    mkdir -p .push-docker
+                    (umask 077; printf '{"auths":{"https://index.docker.io/v1/":{"auth":"%s"}}}' \
+                      "$(printf '%s:%s' "$DOCKERHUB_USR" "$DOCKERHUB_PSW" | base64 | tr -d '\n')" \
+                      > .push-docker/config.json)
+                    for svc in $SERVICE_NAMES; do
+                      DOCKER_HOST="$host" DOCKER_CONFIG="$PWD/.push-docker" \
+                        docker push "$DOCKERHUB_USR/waldo-$svc:$IMAGE_TAG"
+                    done
+                  '''
                 }
               }
             }
           }
-          post { always { sh 'docker logout || true' } }
+          post { always { sh 'rm -rf .push-docker' } }
         }
 
         stage('Sign') {
@@ -349,9 +366,8 @@ pipeline {
           // attaches its SBOM as a CycloneDX attestation. Nothing goes to the public
           // transparency log. Both are verified with the committed public key
           // (deploy/cosign/cosign.pub) before the stage passes.
-          // Cosign runs in a container, which can't read the macOS keychain where
-          // Jenkins's own Docker login lives, so Docker Hub login goes in a
-          // temporary config.json that is deleted afterwards.
+          // Cosign runs in a container, so it gets the Docker Hub login the same way
+          // as the push: a temporary config.json that is deleted afterwards.
           steps {
             withVault(vaultSecrets: [
               [path: 'waldo/ci/dockerhub', engineVersion: 2,
