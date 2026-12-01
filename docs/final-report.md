@@ -8,7 +8,7 @@ A person who lost something and a person who found something each report it with
 
 | Part | Technology | Notes |
 | --- | --- | --- |
-| frontend | React and TypeScript, served by nginx | accessible, tested with axe; proxies `/api`, and when no api pod is ready answers 503 with `Retry-After` (the server check of this is still open, section 10) |
+| frontend | React and TypeScript, served by nginx | accessible, tested with axe; proxies `/api`, and when no api pod is ready answers 503 with `Retry-After` (checked on the server by the failure injection's database scenario) |
 | api | FastAPI, SQLAlchemy, Alembic | cookie sessions with CSRF, argon2id, rate limits, object-level authorization |
 | worker | RQ on Redis | matching job with bounded retries and idempotent writes |
 | matcher | FastAPI and ONNX Runtime | DINOv2-small int8, bounded queue that sheds load with a 503 |
@@ -32,7 +32,7 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 
 | Rubric item | Where it is covered | Evidence |
 | --- | --- | --- |
-| Jenkins with a GitHub hook trigger | multibranch job configured as code; webhook through ngrok that forwards only `/github-webhook/` | runbook sections 5 and 6; demo step 1 |
+| Jenkins with a GitHub hook trigger | multibranch job configured as code; webhook through ngrok that forwards only `/github-webhook/` | runbook, Set up the server; demo step 1 |
 | Docker and Compose | one Dockerfile per service, multi-stage with a test target; `docker-compose.yml` runs the whole stack | `make up` |
 | Ansible, roles for the advanced mark | ten roles (`colima`, `kind`, `kyverno`, `vault`, `metrics_server`, `jenkins`, `ngrok`, `helm_deploy`, `monitoring`, `logging`), shared settings in `group_vars`, tags per role, `ansible-lint` passes at its strictest profile | plan P6 |
 | Kubernetes | kind, Helm charts for the app, monitoring and logging, NetworkPolicies, probes, HPAs | ADR-001, ADR-008 |
@@ -69,8 +69,8 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 - **Metrics and alerts.** Prometheus, kube-state-metrics and Grafana with an application and an infrastructure dashboard, and seven alert rules (ADR-009). An injected failure fired and cleared an alert ([evidence/p5](evidence/p5/report.md)).
 - **Logs.** One JSON line per request with a request id, shipped by Filebeat to Elasticsearch and shown in Kibana.
 - **Autoscaling.** metrics-server and two HPAs. Under 53,740 requests the api went from 1 to 4 pods and back with a search p95 of 8.99 ms against 10,000 listings. The matcher went from 1 to 3 and back with 0 failed embeds out of 5,449, after it learned to shed load; the first run failed, and why is recorded.
-- **Failure injection.** Six SRS scenarios were run on the server: pod crash, matcher, storage, database and worker down, and a bad release. 19 of 20 checks passed on the first run and the 20th was a bug in the script (evidence in [evidence/p6](evidence/p6/report.md)).
-- **Backup and restore.** `deploy/backup` saves the database and the photos and restores them after checking the backup (runbook, Backup and restore).
+- **Failure injection.** Six SRS scenarios were run on the server: pod crash, matcher, storage, database and worker down, and a bad release. 19 of 20 checks passed on the first run and the 20th was a bug in the script (evidence in [evidence/p6](evidence/p6/report.md)). With the script fixed (#93) the crash scenario passed on a rerun, and with the nginx change (#95) the database scenario answered a controlled 503 with `Retry-After` on the server, so all six now behave as the SRS says.
+- **Backup and restore.** `deploy/backup` saves the database and the photos and restores them after checking the backup (runbook, Backup and restore). `tests/backup/test.sh` passed on the server on 2026-12-01, 9 of 9 checks: a 3 second backup, a 24 second restore, the deleted listing and account back, and the photo byte for byte the same (results in #100).
 - **Resources.** Minimum and measured memory and the reduced-resource profile are in [resources.md](resources.md).
 
 ## 7. Requirements traceability
@@ -83,7 +83,7 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 | FR-003 | account page: name, password, sign out other devices | frontend tests |
 | FR-004 | roles `user`, `moderator`, `admin`, each route guarded; admins make moderators (ADR-014) | `test_moderation`, `test_admin` |
 | FR-005, 006 | create form with photo picker; upload validation and re-encoding (ADR-003) | api tests; photo tests |
-| FR-007, 008 | edit and withdraw; lifecycle `draft`, `active`, `claim_pending`, `resolved`, `withdrawn`, `hidden`, `removed`, with checked transitions | `test_lifecycle` |
+| FR-007, 008 | edit and withdraw; lifecycle `draft`, `active`, `claim_pending`, `resolved`, `closed` (withdrawn by the owner), `hidden`, `removed`, with checked transitions | `test_lifecycle` |
 | FR-009, 010, 011 | browse, text search, filters, sorting, paging; detail with photos and no contact details | api and Browse tests |
 | FR-012 to 014 | worker `match_listing` job; ranking and bands (ADR-007) | worker unit and integration tests; model gate |
 | FR-015, 016 | matches shown only to the two owners while both listings are active; feedback `helpful`, `not_helpful`, `confirmed` | `test_matches` |
@@ -151,7 +151,7 @@ Two people worked on one repository through pull requests, each reviewed and app
 ## 10. Limitations and what is still open
 
 - **Not yet done.** The recorded backup demo (AC-15) and the rebuild-from-scratch test of the server Mac.
-- **Run but not yet written into the evidence.** The backup and restore test, the default NFR-002 run, and the database-down 503 after the nginx fix. Their scripts exist and pass on the server in trial runs.
+- **Run but not yet copied into the evidence files.** The backup and restore test and the database-down 503 passed on the server (results in #100 and in this report, section 6); the default NFR-002 run is to be recorded.
 - **Matcher data.** The evaluation pairs share a background across both frames, which is easier than real owner and finder photos, so the 0.5 visual floor is provisional. Embeddings are keyed by model version, so a listing not matched since the model changed needs a backfill job before it ranks against new listings.
 - **Single node.** Postgres, Redis and SeaweedFS are single replicas on one machine. A node loss is a restore from backup, not a failover.
 - **Notifications** are in-app only; there is no email.
