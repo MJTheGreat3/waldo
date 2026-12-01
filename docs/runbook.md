@@ -286,3 +286,5 @@ cd deploy/ansible && ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
 The playbook recreates the cluster. Then rerun the Jenkins job on `main`. To rebuild Jenkins too, remove `~/.jenkins` and rerun `provision.yml`.
+
+A rebuilt cluster starts empty. To give it believable content, run `SEED_PASSWORD=... python3 tests/demo/seed.py`: eight accounts (`seed-<name>@example.com`) publish 46 lost and found listings with photos from the evaluation set, twelve of which pair up as strong matches. `--delete` with the same password removes them again, photos included. To bring back real data instead, restore a backup (Backup and restore).
