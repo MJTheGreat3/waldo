@@ -234,6 +234,8 @@ Done so far (evidence in [evidence/p6](evidence/p6/report.md)): Vault holds the 
 
 ## Demo script
 
+The full script, with commands, timings, who presents what and fallbacks, is [demo.md](demo.md); `tests/demo/prepare.sh` gets the server ready and `tests/demo/cleanup.sh` removes the demo accounts afterwards. The outline:
+
 1. Show the app and Grafana.
 2. User A reports a lost item.
 3. User B reports a found item.

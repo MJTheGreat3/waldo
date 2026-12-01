@@ -46,4 +46,4 @@ FR-026 (a Should) asks for administrators to configure match thresholds, upload 
 ## Consequences
 
 - Two places define the match defaults: the worker's `scoring.py` and the api's catalogue. They are the same numbers, and the catalogue says where they come from.
-- The api and the worker both depend on the `app_settings` table, so the migration has to run before either reads it. The Helm migrate hook already runs before the rollout.
+- The api and the worker both depend on the `app_settings` table, so the migration has to run before either reads it. Migrations run in the api pod's `migrate` init container, not before the rollout as a whole, so in the deploy that adds the table a new worker pod can start a match job before the new api pod has migrated. That job fails on the missing table, and its retries (10 s, 60 s, 300 s, ADR-007) run it again once the table exists. The api's own reads wait for its init container, so they are never early.
