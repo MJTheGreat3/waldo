@@ -141,6 +141,21 @@ MATCHER=1 tests/load/run.sh     # the matcher's /embed as well, through its Serv
 - The exit for the autoscaling step is in `hpa.txt`: REPLICAS goes above MINPODS during the hold and is back at MINPODS by the end.
 - The search runs against whatever data is in the database. An empty database makes the search cheap, so seed listings first for a meaningful latency number.
 
+### Listing creation (NFR-002)
+
+`tests/load/create.sh` checks that creating a listing returns within 3 seconds at the 95th percentile, not counting asynchronous matching. It runs k6 as a pod, like the load test above, with the same temporary NetworkPolicy.
+
+```
+tests/load/create.sh                        # 2 listings a second for 2 minutes
+RATE=4 DURATION=3m USERS=8 tests/load/create.sh
+```
+
+- It registers throwaway accounts (6 by default, at most 8, because registration is limited to 10 an hour per client), and each iteration creates a listing and uploads a photo to it. The measured call is `POST /listings`; the photo upload is timed too, with a looser limit of 5 seconds.
+- An account may upload 60 photos an hour, so `RATE` times `DURATION` must stay under 60 times `USERS`: the defaults make 240 listings over 6 accounts (40 each). A higher rate or a longer run needs more `USERS`, or its uploads get a 429 and fail the checks.
+- The listings stay drafts. Nothing is matched and nobody is notified. `PUBLISH=1` also publishes them, which queues real matching jobs and can notify real owners, so use it only on a cluster without real data.
+- At the end every account is deleted, which removes its listings and photos. A run that crashed leaves accounts named `nfr002-*@example.com`; the next run's cleanup removes their rows.
+- The result is `reports/load/create-k6.txt`. It passes when `listing_create_ms` has a p95 under 3000 ms and fewer than 1% of requests failed; k6 exits non-zero otherwise. A second run within the hour may stop at registration: wait, or lower `USERS`.
+
 ### Live patch
 
 `tests/load/live-patch.sh` shows that a deploy during traffic fails no request. It sends 20 requests a second through the frontend for 6 minutes (the page, the listing search, the health check), and 30 seconds in it restarts the api, matcher, frontend and worker one after another with `kubectl rollout restart`. A restart is the same rolling update a new image causes.
