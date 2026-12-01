@@ -153,3 +153,18 @@ button.small { padding: 4px 10px; font-size: 14px; }
 .notifications li p { margin: 4px 0; }
 .notifications li.unread p:first-of-type { font-weight: 600; }
 .badge-new { background: #e8f0fe; color: #123a63; }
+
+/* Claims */
+.badge-claim-pending, .badge-claim-info_requested { background: #fff4d6; color: #6a4a00; }
+.badge-claim-accepted, .badge-claim-resolved { background: #e6f4ea; color: #0d4a22; }
+.badge-claim-rejected { background: #fdecea; color: #7a1b14; }
+.badge-claim-withdrawn, .badge-claim-closed { background: #eee; color: #444; }
+.claim-form, .listing-claims, .claim-group { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ddd; }
+.claim-form h2, .listing-claims h2, .claim-group h2 { font-size: 18px; }
+.claim h1 a { color: inherit; }
+.proof { padding: 10px 12px; border-left: 4px solid #6a4a00; background: #fffaf0; }
+.thread { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.thread li { padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; }
+.thread li.mine { background: #f4f7fb; }
+.thread li p { margin: 2px 0; }
+.claim-write { margin-top: 16px; }

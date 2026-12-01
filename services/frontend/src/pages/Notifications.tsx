@@ -9,8 +9,21 @@ import { formatDate } from "../listings/dates";
 type State = { status: "loading" } | { status: "error" } | { status: "ready"; items: Notification[] };
 
 function text(n: Notification) {
-  // Only the reader's own listing is named: the other one may not be public any more.
-  return `Waldo found a strong match for your ${n.listing.kind} item “${n.listing.title}”.`;
+  switch (n.kind) {
+    case "claim_received":
+      return `Someone sent a claim on your ${n.listing.kind} item “${n.listing.title}”.`;
+    case "claim_update":
+      return `There's news on a claim about “${n.listing.title}”.`;
+    default:
+      // Only the reader's own listing is named: the other one may not be public any more.
+      return `Waldo found a strong match for your ${n.listing.kind} item “${n.listing.title}”.`;
+  }
+}
+
+function target(n: Notification) {
+  return n.claim_id
+    ? { to: `/claims/${n.claim_id}`, label: "Open the claim" }
+    : { to: `/listings/${n.listing.id}`, label: "See its matches" };
 }
 
 /** The caller's notifications, newest first. Opening the page marks them read. */
@@ -48,7 +61,7 @@ export default function Notifications() {
         </p>
       )}
       {state.status === "ready" && state.items.length === 0 && (
-        <p>Nothing yet. Waldo lets you know here when it finds a strong match for one of your listings.</p>
+        <p>Nothing yet. Waldo lets you know here about strong matches for your listings and about claims.</p>
       )}
       {state.status === "ready" && state.items.length > 0 && (
         <ul className="notifications">
@@ -57,7 +70,7 @@ export default function Notifications() {
               {!n.read && <span className="badge badge-new">New</span>}
               <p>{text(n)}</p>
               <p className="hint">
-                {formatDate(n.created_at)} · <Link to={`/listings/${n.listing.id}`}>See its matches</Link>
+                {formatDate(n.created_at)} · <Link to={target(n).to}>{target(n).label}</Link>
               </p>
             </li>
           ))}

@@ -109,7 +109,7 @@ Done so far: accounts with cookie sessions, CSRF and rate limits (ADR-006); list
 
 Exit: the full lost, found, claim, resolve and moderation story works on the cluster.
 
-Done so far: the claims api (ADR-012). A claimant sends private proof; the owner asks questions, accepts or rejects; either side confirms the return, which resolves the listing and closes the other claims. Only the two parties and moderators can see a claim, and moderators can reject but not accept. Decisions go to a new audit trail and both sides get inbox notifications. Partial unique indexes and status-checked updates hold the rules under concurrent requests. Next: the claims UI, then reports and moderation.
+Done so far: the claims api (ADR-012). A claimant sends private proof; the owner asks questions, accepts or rejects; either side confirms the return, which resolves the listing and closes the other claims. Only the two parties and moderators can see a claim, and moderators can reject but not accept. Decisions go to a new audit trail and both sides get inbox notifications. Partial unique indexes and status-checked updates hold the rules under concurrent requests. The claims UI: "This is mine" or "I found this" on a listing, a Claims page, and a claim page with the private details, the message thread and only the actions the api allows; claim notifications link to the claim. Next: reports and moderation.
 
 ### P3: Matching and MLOps
 
