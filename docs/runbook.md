@@ -192,6 +192,19 @@ tests/failure/inject.sh matcher       # one of: crash matcher storage database w
 - The matcher scenario waits up to 400 seconds, because the job's retries are after 10, 60 and 300 seconds.
 - With the database down no api pod is ready, so the frontend's nginx cannot reach the api. It answers within about 5 seconds with a 503, a JSON body in the api's own shape and `Retry-After: 5`, instead of waiting out nginx's 60 second timeout for a 504. The script requires that 503.
 
+## Moderation
+
+Moderators review reported listings at `/moderation/reports` and can hide, restore or remove a listing, dismiss its reports, or suspend an ordinary user (ADR-013). Every action is in the audit trail, `/moderation/audit`.
+
+There is no screen for roles yet, so make someone a moderator in the database:
+
+```
+kubectl --context kind-waldo -n waldo exec waldo-postgres-0 -- \
+  psql -U waldo -d waldo -c "UPDATE users SET role = 'moderator' WHERE email = 'name@example.com'"
+```
+
+The change applies on their next request; no new sign-in is needed. Set `role = 'user'` to take it back. A suspended account can be reinstated by a moderator, or here with `UPDATE users SET status = 'active' ...`.
+
 ## Vault
 
 The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colima, on `127.0.0.1:8200` only, with its data in the Docker volume `waldo-vault-data`. It is outside the kind cluster, so a cluster rebuild does not touch it.

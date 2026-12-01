@@ -17,6 +17,7 @@ from app.models import (
     ListingPhoto,
     Match,
     Notification,
+    Report,
     User,
 )
 from app.photos.repository import TooManyPhotos
@@ -44,6 +45,7 @@ class InMemoryUsers:
             display_name=display_name,
             password_hash=password_hash,
             role="user",
+            status="active",
             created_at=datetime.now(UTC),
         )
         self.users[user.id] = user
@@ -425,3 +427,89 @@ class InMemoryClaims:
 
     async def audit(self, actor_id, action, target_type, target_id, details):
         self._audit(actor_id, action, target_type, target_id, details)
+
+
+class InMemoryModeration:
+    """The SQL rules: one open report per reporter and listing, status-checked listing
+    changes, reports closed and the owner notified and audited in the same step."""
+
+    def __init__(self, listings, users, notifications, claims):
+        self.listings = listings
+        self.users = users
+        self.notifications = notifications
+        self.claims = claims
+        self.reports: list[Report] = []
+
+    async def report(self, listing_id, reporter_id, reason, details):
+        if any(r.listing_id == listing_id and r.reporter_id == reporter_id
+               and r.status == "open" for r in self.reports):
+            raise Conflict("You already reported this listing; a moderator will look at it")
+        report = Report(
+            id=uuid.uuid4(), listing_id=listing_id, reporter_id=reporter_id, reason=reason,
+            details=details, status="open", created_at=datetime.now(UTC) + timedelta(
+                microseconds=len(self.reports)),
+        )
+        self.reports.append(report)
+        return report
+
+    def _open(self, listing_id):
+        return [r for r in self.reports if r.listing_id == listing_id and r.status == "open"]
+
+    async def queue(self):
+        waiting = {}
+        for r in self.reports:
+            if r.status == "open" and r.listing_id in self.listings.listings:
+                waiting.setdefault(r.listing_id, r.created_at)
+        rows = []
+        for listing_id in sorted(waiting, key=lambda i: waiting[i]):
+            listing = self.listings.listings[listing_id]
+            rows.append((listing, self.users.users[listing.owner_id], self._open(listing_id)))
+        return rows
+
+    async def status_before_hidden(self, listing_id):
+        hides = [e for e in self.listings.events
+                 if e.listing_id == listing_id and e.to_status == "hidden"]
+        return hides[-1].from_status if hides else None
+
+    async def act(self, change):
+        listing = self.listings.listings[change.listing.id]
+        if listing.status != change.before:
+            raise Conflict("The listing changed in the meantime; reload it")
+        self.listings._event(listing, change.moderator_id, change.before, change.after)
+        listing.status = change.after
+        closed = self._open(listing.id)
+        for r in closed:
+            r.status, r.moderator_id, r.resolution = "actioned", change.moderator_id, change.action
+            r.resolved_at = datetime.now(UTC)
+        if change.after == "removed":
+            await self.claims.close_open(listing.id, change.moderator_id)
+        self.notifications.add(listing.owner_id, listing.id, kind="listing_moderated")
+        self.claims._audit(change.moderator_id, f"listing.{change.action}", "listing", listing.id,
+                           {k: v for k, v in {"from": change.before, "to": change.after,
+                                              "reports": len(closed), "note": change.note}.items()
+                            if v is not None})
+        return len(closed)
+
+    async def dismiss(self, listing_id, moderator_id, note):
+        closed = self._open(listing_id)
+        for r in closed:
+            r.status, r.moderator_id, r.resolution = "dismissed", moderator_id, "dismissed"
+        if closed:
+            self.claims._audit(moderator_id, "report.dismiss", "listing", listing_id,
+                               {k: v for k, v in {"reports": len(closed), "note": note}.items()
+                                if v is not None})
+        return len(closed)
+
+    async def set_user_status(self, user, status, moderator_id, note):
+        before, user.status = user.status, status
+        action = "user.suspend" if status == "suspended" else "user.reinstate"
+        self.claims._audit(moderator_id, action, "user", user.id,
+                           {k: v for k, v in {"from": before, "to": status, "note": note}.items()
+                            if v is not None})
+        return user
+
+    async def audit_log(self, target_id=None):
+        events = [e for e in reversed(self.claims.audits)
+                  if target_id is None or e.target_id == target_id]
+        names = {u.id: u.display_name for u in self.users.users.values()}
+        return [(e, names.get(e.actor_id)) for e in events[:100]]

@@ -8,6 +8,7 @@ from redis.asyncio import Redis
 
 from app.accounts import ratelimit
 from app.accounts.deps import (
+    SUSPENDED,
     client_id,
     current_session,
     current_user,
@@ -124,6 +125,10 @@ async def login(
         log.info("login failed", extra={"reason": "bad_credentials"})
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, INVALID_LOGIN)
     assert user is not None
+    # Only after the password matched, so this tells nothing to someone guessing.
+    if user.status == "suspended":
+        log.info("login refused", extra={"user_id": str(user.id), "reason": "suspended"})
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SUSPENDED)
     new_hash = hash_password(body.password) if needs_rehash(user.password_hash) else None
     await repo.record_login(user, new_hash)
     log.info("login", extra={"user_id": str(user.id)})

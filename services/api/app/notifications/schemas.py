@@ -11,7 +11,7 @@ from app.matches.schemas import MyListing
 
 class NotificationOut(BaseModel):
     id: uuid.UUID
-    kind: Literal["strong_match", "claim_received", "claim_update"]
+    kind: Literal["strong_match", "claim_received", "claim_update", "listing_moderated"]
     listing: MyListing = Field(
         description="The listing it is about: the caller's own, or for a claimant the one claimed"
     )

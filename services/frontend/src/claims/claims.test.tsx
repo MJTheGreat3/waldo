@@ -235,6 +235,31 @@ describe("claims page and inbox", () => {
     expect(await screen.findByText("Someone sent a claim on your found item “Car keys”.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the claim" })).toHaveAttribute("href", "/claims/c-2");
   });
+
+  it("words moderation notifications and links to the listing", async () => {
+    mockApi({
+      ...READY,
+      ...SIGNED_IN,
+      "GET /me/notifications": {
+        body: {
+          items: [
+            {
+              id: "n2",
+              kind: "listing_moderated",
+              listing: { id: "l-1", kind: "found", title: "Car keys" },
+              claim_id: null,
+              created_at: "2026-11-30T08:00:00Z",
+              read: true,
+            },
+          ],
+          unread: 0,
+        },
+      },
+    });
+    renderApp("/notifications");
+    expect(await screen.findByText(/A moderator reviewed your found item “Car keys”/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open the listing" })).toHaveAttribute("href", "/listings/l-1");
+  });
 });
 
 describe("accessibility", () => {

@@ -12,7 +12,7 @@ from app.accounts.deps import current_user, get_redis, optional_session
 from app.accounts.ratelimit import allow
 from app.accounts.sessions import Session
 from app.listings import lifecycle
-from app.listings.routes import Matching, Repo, can_view, owned
+from app.listings.routes import Matching, Repo, Users, owned, visible_to
 from app.listings.schemas import PhotoOut
 from app.models import Listing, ListingPhoto, User
 from app.photos import images
@@ -144,13 +144,12 @@ async def delete_photo(
 
 
 async def _serve(
-    photo_id: uuid.UUID, key: str, repo, photos, store: PhotoStore, session: Session | None
+    photo_id: uuid.UUID, key: str, repo, photos, store: PhotoStore, session: Session | None, users
 ) -> Response:
     photo: ListingPhoto | None = await photos.get(photo_id)
     listing = await repo.get(photo.listing_id) if photo else None
-    viewer = session.user_id if session else None
     # Same rule as the listing itself; anything not visible is simply not found.
-    if photo is None or listing is None or not can_view(listing, viewer):
+    if photo is None or listing is None or not await visible_to(listing, session, users):
         raise HTTPException(status.HTTP_404_NOT_FOUND, PHOTO_NOT_FOUND)
     try:
         data = await store.get(key)
@@ -177,13 +176,13 @@ Viewer = Annotated[Session | None, Depends(optional_session)]
 
 @router.get("/photos/{photo_id}", response_class=Response)
 async def get_photo(
-    photo_id: uuid.UUID, repo: Repo, photos: Photos, store: Store, session: Viewer
+    photo_id: uuid.UUID, repo: Repo, photos: Photos, store: Store, session: Viewer, users: Users
 ) -> Response:
-    return await _serve(photo_id, full_key(photo_id), repo, photos, store, session)
+    return await _serve(photo_id, full_key(photo_id), repo, photos, store, session, users)
 
 
 @router.get("/photos/{photo_id}/thumb", response_class=Response)
 async def get_thumbnail(
-    photo_id: uuid.UUID, repo: Repo, photos: Photos, store: Store, session: Viewer
+    photo_id: uuid.UUID, repo: Repo, photos: Photos, store: Store, session: Viewer, users: Users
 ) -> Response:
-    return await _serve(photo_id, thumb_key(photo_id), repo, photos, store, session)
+    return await _serve(photo_id, thumb_key(photo_id), repo, photos, store, session, users)

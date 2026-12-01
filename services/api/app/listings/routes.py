@@ -7,7 +7,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.accounts.deps import current_user, optional_session
+from app.accounts.deps import MODERATOR_ROLES, current_user, get_repo, optional_session
+from app.accounts.repository import UserRepository
 from app.accounts.sessions import Session
 from app.claims.repository import Claims
 from app.db import get_db
@@ -60,6 +61,21 @@ def can_view(listing: Listing, viewer_id: uuid.UUID | None) -> bool:
     return listing.status in lifecycle.PUBLIC or listing.owner_id == viewer_id
 
 
+Users = Annotated[UserRepository, Depends(get_repo)]
+
+
+async def visible_to(listing: Listing, session: Session | None, users: UserRepository) -> bool:
+    """can_view, plus moderators seeing what they hid or removed. The role is looked up only
+    when the plain rule says no, so public pages cost nothing extra."""
+    viewer = session.user_id if session else None
+    if can_view(listing, viewer):
+        return True
+    if session is None or listing.status not in lifecycle.MODERATOR_VISIBLE:
+        return False
+    user = await users.get_by_id(session.user_id)
+    return user is not None and user.role in MODERATOR_ROLES
+
+
 async def owned(repo: ListingRepository, listing_id: uuid.UUID, user: User) -> Listing:
     """The listing if the caller owns it. Others get 404, so they learn nothing."""
     listing = await repo.get(listing_id)
@@ -100,10 +116,11 @@ async def get_listing(
     repo: Repo,
     photos: Photos,
     session: Annotated[Session | None, Depends(optional_session)],
+    users: Users,
 ) -> ListingOut:
     listing = await repo.get(listing_id)
     viewer = session.user_id if session else None
-    if listing is None or not can_view(listing, viewer):
+    if listing is None or not await visible_to(listing, session, users):
         raise HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
     return await _with_photos(listing, viewer, photos)
 

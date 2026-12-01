@@ -16,6 +16,7 @@ from app.claims.routes import router as claims_router
 from app.deps import dependency_checks
 from app.listings.routes import router as listings_router
 from app.matches.routes import router as matches_router
+from app.moderation.routes import router as moderation_router
 from app.notifications.routes import router as notifications_router
 from app.photos.routes import router as photos_router
 
@@ -48,6 +49,7 @@ app.include_router(photos_router)
 app.include_router(matches_router)
 app.include_router(notifications_router)
 app.include_router(claims_router)
+app.include_router(moderation_router)
 
 
 @app.get("/health/live")
