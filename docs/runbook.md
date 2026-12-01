@@ -184,14 +184,14 @@ tests/backup/test.sh                     # the round trip, on a throwaway accoun
 | --- | --- | --- |
 | Postgres: accounts, listings, claims, matches, embeddings, audit trail, settings | yes, `pg_dump` custom format | `pg_restore` into an emptied schema |
 | Photos in SeaweedFS | yes, every object in one tar | put back object by object |
-| Vault's data volume `waldo-vault-data` | with `VAULT=1` | stop `waldo-vault`, unpack the tar into the volume, start it and unseal (`provision.yml --tags vault`). The unseal key and root token are in `~/.vault-secrets/init.json` and must be saved separately |
+| Vault's data volume `waldo-vault-data` | with `VAULT=1`, which stops Vault for the copy (a write during it could leave a half-written file) and leaves it sealed; unseal it with `provision.yml --tags vault` | stop `waldo-vault`, unpack the tar into the volume, start it and unseal. The unseal key and root token are in `~/.vault-secrets/init.json` and must be saved separately |
 | `~/.waldo-secrets.yml`, `~/.vault-secrets`, `~/.jenkins-secrets` | no | keep a copy off this Mac, in a password manager |
-| Redis: sessions and the job queue | no | sessions end (everyone signs in again); a job lost from the queue is queued again when its listing changes |
+| Redis: sessions and the job queue | no, and a restore leaves it alone | a session whose account is in the backup keeps working; one whose account was created after the backup gets a 401 and its owner signs in or registers again. A job lost from the queue is queued again when its listing changes |
 | Elasticsearch logs, Prometheus metrics | no | two days of history, not worth keeping |
 
 - The photos are copied first and the database second. A photo row is written only after its objects, so the dump never points at an object the tar lacks. A photo uploaded between the two steps can exist without a row; it costs space and nothing else.
 - A backup is personal data: emails, password hashes, listings and photos. The directory is created with mode 700. It is not scheduled and not encrypted: copy it off this Mac only to somewhere you would trust with the user data.
-- Restore stops the api and the worker for a minute or two, so nothing writes while the schema is replaced. The api's migration step runs on start and finds the restored schema already at its version.
+- Restore first checks the backup (the checksums in the manifest, then that the dump and the tar can be read) and changes nothing if it is damaged. Then it stops the api, wipes the photos, stops the worker, replaces the schema, brings the worker back for the photos, and starts the api last, so nothing is written while data is replaced. It takes a minute or two, and the site is down meanwhile. The api's migration step runs on start and finds the restored schema already at its version. Everything scales back to 1 replica, which is what the chart sets today; change the script if `worker.replicas` changes.
 - `tests/backup/test.sh` makes an account with one listing and one photo, backs up, deletes the rows and the object, restores, and checks: the listing answers again, the account signs in with its old password, the photo is byte for byte the same, and the migration version, the row counts and the object count match. Results go to `reports/backup/results.txt`. It should run when nothing else is using the cluster, because the restore replaces the whole database.
 
 ## Failure injection
