@@ -17,5 +17,5 @@ spec:
   containers:
     - name: api
       image: dheerajmurthy/waldo-api:be9e4cb6
-      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+      securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       resources: { limits: { cpu: 100m, memory: 128Mi }, requests: { cpu: 10m, memory: 64Mi } }
