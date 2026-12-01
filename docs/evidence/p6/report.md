@@ -28,3 +28,22 @@ Passes: zero failed requests across four rolling restarts. Run at 14:29 UTC on m
 - 7,200 requests at 20 a second for 6 minutes through the frontend: the page, the listing search and the health check. 0 failed (`http_req_failed rate==0`), 7,200 of 7,200 checks passed, p95 9.57 ms.
 - Rolling restarts during the traffic: waldo-api 14:30:10 to 14:30:26, waldo-matcher to 14:30:32, waldo-frontend to 14:30:38, waldo-worker to 14:30:44.
 - An earlier run used `http_req_failed: ["count==0"]`. k6 rejects that, because `http_req_failed` is a rate, so it sent no traffic and proved nothing. #83 changed the threshold to `rate==0`.
+
+## Failure injection: `tests/failure/inject.sh` (SRS section 11)
+
+Run on the server on 2026-12-01 between 05:28 and 05:33 UTC, all six scenarios in one go: 19 of 20 checks passed. The 20th was a bug in the script, not in the system (below). The raw `results.txt` and console output are on the server Mac in `~/waldo-failure-report/`; this section is the record kept in the repository.
+
+| Scenario | SRS expectation | Result |
+|---|---|---|
+| crash | Kubernetes restarts the pod; readiness keeps traffic away until it is ready | The api answers again after its pod is deleted. A replacement pod was made. |
+| matcher down | Listing creation succeeds; the job retries and stays visible; the user is not blocked | Upload and publish work with the matcher at 0. The job waits (1 scheduled for retry) and the photo gets its embedding once the matcher is back. |
+| storage down | The upload fails with an actionable message and leaves no broken reference | 503 "Photo storage is unavailable. Try again shortly."; no photo row on the listing; the same upload works after the restore. |
+| database down | A controlled 503; readiness fails; no false success | Readiness fails, no request succeeds, and it recovers with no manual step with the data intact. The status was a **504** from the frontend's proxy: with no api pod ready, nginx waited out its 60 second timeout. See below. |
+| worker down | The backlog is visible; retries are bounded; no duplicate matches | 2 jobs waiting in the queue; the queue drains after the restore; no duplicate match rows. |
+| bad release | The release is halted or rolled back | Kyverno's `verify-waldo-images` refused the pods at admission, because the tag does not exist and its digest cannot be resolved and verified. `helm upgrade --atomic` failed and rolled back (revision 102 superseded, 103 failed, 104 deployed). Every deployment stayed available and the site kept answering. |
+
+Afterwards all 7 workloads were ready, the release was `deployed`, and the throwaway account was deleted.
+
+**The one failed check** was in the crash scenario. The script read the first api pod as soon as the api answered. Since the `preStop` wait of the live patch step, the deleted pod keeps serving for 5 seconds, so the api answered at once while the old pod was still listed first, and the script reported "no replacement pod". Kubernetes had made one. The script now waits for the deleted pod to go and takes the replacement from the ready pods; the rerun of `crash` passed.
+
+**The 504** was the one place the SRS was not met: it asks for a controlled 503. The decision is to fix it, not to accept 504. The frontend's nginx now gives up on an unreachable api after 5 seconds and answers 503 with a JSON body in the api's own shape and `Retry-After: 5`. Only errors nginx makes itself are mapped; the api's own error responses pass through. `inject.sh` now requires the 503 and the header, so the next run on the server checks it.
