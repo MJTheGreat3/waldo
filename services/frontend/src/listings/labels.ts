@@ -26,6 +26,8 @@ export const STATUS_LABELS: Record<ListingStatus, string> = {
 
 // Statuses the owner may still edit or withdraw from (the api's EDITABLE).
 export const EDITABLE = new Set<ListingStatus>(["draft", "active"]);
+// Seen by everyone (the api's PUBLIC).
+export const PUBLIC = new Set<ListingStatus>(["active", "claim_pending", "resolved"]);
 
 export function categoryLabel(value: Category): string {
   return CATEGORIES.find((c) => c.value === value)?.label ?? value;

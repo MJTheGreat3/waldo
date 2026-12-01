@@ -285,3 +285,56 @@ export const claims = {
       body: message ? { message } : {},
     }),
 };
+
+export type ReportReason = "suspicious" | "inappropriate" | "duplicate" | "incorrect" | "other";
+export type Report = { id: string; reason: ReportReason; details: string | null; created_at: string };
+
+export const reports = {
+  create: (listingId: string, reason: ReportReason, details?: string) =>
+    request<Report>(`/listings/${encodeURIComponent(listingId)}/reports`, {
+      method: "POST",
+      body: details ? { reason, details } : { reason },
+    }),
+};
+
+export type QueueItem = {
+  listing: Listing;
+  owner: { id: string; display_name: string; status: "active" | "suspended"; role: string };
+  /** Open reports, oldest first. Reporters are never named. */
+  reports: Report[];
+};
+
+export type ListingModeration = "hide" | "restore" | "remove";
+
+export type AuditEvent = {
+  id: number;
+  actor: string;
+  action: string;
+  target_type: "listing" | "claim" | "user" | string;
+  target_id: string;
+  details: Record<string, unknown>;
+  created_at: string;
+};
+
+const noteBody = (note?: string) => (note ? { note } : {});
+
+export const moderation = {
+  queue: (signal?: AbortSignal) => request<{ items: QueueItem[] }>("/moderation/reports", { signal }),
+  act: (listingId: string, action: ListingModeration, note?: string) =>
+    request<Listing>(`/moderation/listings/${encodeURIComponent(listingId)}/${action}`, {
+      method: "POST",
+      body: noteBody(note),
+    }),
+  dismiss: (listingId: string, note?: string) =>
+    request<{ dismissed: number }>(`/moderation/listings/${encodeURIComponent(listingId)}/dismiss`, {
+      method: "POST",
+      body: noteBody(note),
+    }),
+  setUser: (userId: string, action: "suspend" | "reinstate", note?: string) =>
+    request<void>(`/moderation/users/${encodeURIComponent(userId)}/${action}`, { method: "POST", body: noteBody(note) }),
+  audit: (targetId?: string, signal?: AbortSignal) =>
+    request<{ items: AuditEvent[] }>(
+      `/moderation/audit${targetId ? `?target_id=${encodeURIComponent(targetId)}` : ""}`,
+      { signal },
+    ),
+};
