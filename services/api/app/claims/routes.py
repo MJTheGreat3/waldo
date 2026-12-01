@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from redis.asyncio import Redis
 
 from app.accounts import ratelimit
-from app.accounts.deps import current_user, get_redis
+from app.accounts.deps import MODERATOR_ROLES, current_user, get_redis
 from app.claims import rules
 from app.claims.repository import Change, Claims, Conflict
 from app.claims.schemas import (
@@ -42,7 +42,6 @@ RedisClient = Annotated[Redis, Depends(get_redis)]
 NOT_FOUND = "Claim not found"
 # Claims notify someone and hold their attention; ten an hour is plenty for a real user.
 CLAIMS_PER_HOUR = 10
-MODERATOR_ROLES = frozenset({"moderator"})
 
 
 def role_of(user: User, claim: Claim, listing: Listing) -> str | None:

@@ -221,7 +221,7 @@ export const matches = {
 
 export type Notification = {
   id: string;
-  kind: "strong_match" | "claim_received" | "claim_update";
+  kind: "strong_match" | "claim_received" | "claim_update" | "listing_moderated";
   /** The listing it is about: the reader's own, or for a claimant the one claimed. */
   listing: { id: string; kind: Kind; title: string };
   /** For claim notifications. */

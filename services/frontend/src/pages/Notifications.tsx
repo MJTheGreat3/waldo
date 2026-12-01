@@ -14,6 +14,8 @@ function text(n: Notification) {
       return `Someone sent a claim on your ${n.listing.kind} item “${n.listing.title}”.`;
     case "claim_update":
       return `There's news on a claim about “${n.listing.title}”.`;
+    case "listing_moderated":
+      return `A moderator reviewed your ${n.listing.kind} item “${n.listing.title}”. Open it to see its status.`;
     default:
       // Only the reader's own listing is named: the other one may not be public any more.
       return `Waldo found a strong match for your ${n.listing.kind} item “${n.listing.title}”.`;
@@ -21,9 +23,9 @@ function text(n: Notification) {
 }
 
 function target(n: Notification) {
-  return n.claim_id
-    ? { to: `/claims/${n.claim_id}`, label: "Open the claim" }
-    : { to: `/listings/${n.listing.id}`, label: "See its matches" };
+  if (n.claim_id) return { to: `/claims/${n.claim_id}`, label: "Open the claim" };
+  if (n.kind === "listing_moderated") return { to: `/listings/${n.listing.id}`, label: "Open the listing" };
+  return { to: `/listings/${n.listing.id}`, label: "See its matches" };
 }
 
 /** The caller's notifications, newest first. Opening the page marks them read. */

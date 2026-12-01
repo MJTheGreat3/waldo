@@ -9,6 +9,7 @@ from app.claims.repository import get_claims
 from app.listings.routes import get_listings
 from app.matches.routes import get_matches
 from app.matching import get_match_queue
+from app.moderation.repository import get_moderation
 from app.notifications.routes import get_notifications
 from app.photos.deps import get_photos
 from app.photos.storage import get_store
@@ -30,6 +31,7 @@ def backend():
     overrides[get_matches] = lambda: b.matches
     overrides[get_notifications] = lambda: b.notifications
     overrides[get_claims] = lambda: b.claims
+    overrides[get_moderation] = lambda: b.moderation
     yield b
     overrides.clear()
 

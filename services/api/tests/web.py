@@ -17,6 +17,7 @@ from tests.fakes import (
     InMemoryClaims,
     InMemoryListings,
     InMemoryMatches,
+    InMemoryModeration,
     InMemoryNotifications,
     InMemoryPhotos,
     InMemoryStore,
@@ -49,6 +50,7 @@ class Backend:
     matches: InMemoryMatches = field(init=False)
     notifications: InMemoryNotifications = field(init=False)
     claims: InMemoryClaims = field(init=False)
+    moderation: InMemoryModeration = field(init=False)
     settings: Settings = field(default_factory=lambda: Settings(cookie_secure=False))
 
     def __post_init__(self):
@@ -56,6 +58,9 @@ class Backend:
         self.matches = InMemoryMatches(self.listings)
         self.notifications = InMemoryNotifications(self.listings)
         self.claims = InMemoryClaims(self.listings, self.users, self.notifications)
+        self.moderation = InMemoryModeration(
+            self.listings, self.users, self.notifications, self.claims
+        )
         self.users.on_delete.append(self._cascade)
 
     def _cascade(self, user_id):

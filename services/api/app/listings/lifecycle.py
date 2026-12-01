@@ -45,8 +45,10 @@ TRANSITIONS = {
 
 # Fields can change only while the listing is being set up or is open.
 EDITABLE = frozenset({"draft", "active"})
-# Seen by everyone; anything else is visible to its owner (and later moderators) only.
+# Seen by everyone; anything else is visible to its owner only, and to moderators when a
+# moderator took it down (never drafts or listings the owner withdrew).
 PUBLIC = frozenset({"active", "claim_pending", "resolved"})
+MODERATOR_VISIBLE = PUBLIC | frozenset({"hidden", "removed"})
 
 
 class TransitionError(Exception):

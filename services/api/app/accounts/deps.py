@@ -69,6 +69,21 @@ async def current_user(
     user = await repo.get_by_id(session.user_id)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
+    # Suspending ends the sessions too; this catches one created in the same moment.
+    if user.status == "suspended":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SUSPENDED)
+    return user
+
+
+# Moderators review reports and claims (FR-023). Admins manage settings, not content.
+MODERATOR_ROLES = frozenset({"moderator"})
+SUSPENDED = "This account is suspended"
+
+
+async def current_moderator(user: Annotated[User, Depends(current_user)]) -> User:
+    """The caller, if they are a moderator. Others get 404, as if the page were not there."""
+    if user.role not in MODERATOR_ROLES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     return user
 
 
