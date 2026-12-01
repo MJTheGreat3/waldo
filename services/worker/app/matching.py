@@ -216,11 +216,15 @@ def _embed_missing(conn, deps: Deps, listing_id, model: str) -> int:
     return len(missing)
 
 
+SETTINGS = "SELECT key, value FROM app_settings WHERE key LIKE 'match\\_%'"
+
+
 def match_listing(listing_id: str, deps: Deps | None = None) -> dict:
     deps = deps or default_deps()
-    config = deps.config
     listing_id = uuid.UUID(listing_id)
     with deps.connect() as conn:
+        # An admin's thresholds (FR-026, ADR-014) apply from the next job, no restart.
+        config = deps.config.with_overrides(dict(conn.execute(SETTINGS).fetchall()))
         row = conn.execute(LISTING, (listing_id,)).fetchone()
         if row is None:
             return {"listing": str(listing_id), "skipped": "deleted"}

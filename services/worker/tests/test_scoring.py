@@ -83,3 +83,17 @@ def test_settings_come_from_the_environment(monkeypatch):
     assert config.weights.category == 0.15
     assert config.thresholds.high == 0.9
     assert config.window == timedelta(days=30)
+
+
+def test_admin_overrides_replace_the_thresholds():
+    config = Config().with_overrides({"match_high": 0.9, "match_min_visual": 0.6, "other": 1})
+    assert (config.thresholds.high, config.thresholds.medium) == (0.9, 0.6)
+    assert config.thresholds.min_visual == 0.6
+    assert config.weights == Config().weights
+
+
+def test_overrides_that_break_the_band_order_are_ignored():
+    base = Config()
+    assert base.with_overrides({"match_medium": 0.8}) is base  # medium above high
+    assert base.with_overrides({"match_low": -0.1}) is base
+    assert base.with_overrides({}) == base

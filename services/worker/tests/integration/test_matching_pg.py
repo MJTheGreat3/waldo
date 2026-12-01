@@ -314,3 +314,21 @@ def test_a_down_matcher_fails_the_job_so_it_is_retried(db):
     db.matcher.down = True
     with pytest.raises(MatcherUnavailable):
         db.run(lost)
+
+
+def test_an_admins_thresholds_apply_from_the_next_job(db):
+    alice, bob = db.user(), db.user()
+    lost = db.listing(alice, "lost", [UMBRELLA])
+    found = db.listing(bob, "found", [UMBRELLA_AGAIN])
+    db.run(found)  # embeds the found photo, so the lost listing has a candidate
+    db.run(lost)
+    [(_, _, band, _, _)] = db.matches(lost)
+    assert band == "high"
+    db.sql("INSERT INTO app_settings (key, value) VALUES ('match_high', '0.99'::jsonb)"
+           " RETURNING key")
+    try:
+        db.run(lost)
+        [(_, _, band, _, _)] = db.matches(lost)
+        assert band == "medium"
+    finally:
+        db.sql("DELETE FROM app_settings WHERE key = 'match_high' RETURNING key")

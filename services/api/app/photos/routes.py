@@ -11,6 +11,8 @@ from redis.asyncio import Redis
 from app.accounts.deps import current_user, get_redis, optional_session
 from app.accounts.ratelimit import allow
 from app.accounts.sessions import Session
+from app.admin import catalog
+from app.admin.repository import Admin
 from app.listings import lifecycle
 from app.listings.routes import Matching, Repo, Users, owned, visible_to
 from app.listings.schemas import PhotoOut
@@ -57,10 +59,14 @@ async def upload_photo(
     redis: Annotated[Redis, Depends(get_redis)],
     settings: Annotated[Settings, Depends(get_settings)],
     matching: Matching,
+    admin: Admin,
 ) -> PhotoOut:
     listing = await owned(repo, listing_id, user)
     _editable(listing)
-    limit = settings.max_photos_per_listing
+    # Admins can change both limits (FR-026); nginx caps a request at 10 MB regardless.
+    limits = catalog.effective(await admin.overrides(), settings)
+    limit = limits["max_photos_per_listing"]
+    max_bytes = limits["max_photo_mb"] * catalog.MB
     if await photos.count(listing.id) >= limit:
         raise HTTPException(status.HTTP_409_CONFLICT, f"A listing can have at most {limit} photos")
     allowed, retry = await allow(redis, f"photos:{user.id}", settings.photo_uploads_per_hour, 3600)
@@ -72,9 +78,9 @@ async def upload_photo(
         )
 
     # Read one byte past the limit to tell "exactly the limit" from "too big".
-    data = await file.read(settings.max_photo_bytes + 1)
-    if len(data) > settings.max_photo_bytes:
-        mb = settings.max_photo_bytes // (1024 * 1024)
+    data = await file.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        mb = limits["max_photo_mb"]
         raise HTTPException(
             status.HTTP_413_CONTENT_TOO_LARGE, f"The photo is too big. Use one under {mb} MB."
         )
