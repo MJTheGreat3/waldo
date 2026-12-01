@@ -1,0 +1,21 @@
+# Demo step: Kyverno refuses an image that is not signed with the Waldo Cosign key (P4, ADR-008).
+# be9e4cb6 was pushed before images were signed (#36), so it has no signature. The pod
+# passes the other two policies (limits, non-root), so only the signature check can refuse it.
+#
+#   kubectl --context kind-waldo apply --dry-run=server -f tests/demo/unsigned-pod.yaml
+#
+# --dry-run=server sends it through admission without creating anything. Expect:
+#   admission webhook "ivpol.validate.kyverno.svc-fail-finegrained-verify-waldo-images" denied
+#   the request: Policy verify-waldo-images failed: image is not signed with the Waldo Cosign key
+apiVersion: v1
+kind: Pod
+metadata:
+  name: unsigned-demo
+  namespace: waldo
+spec:
+  securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+  containers:
+    - name: api
+      image: dheerajmurthy/waldo-api:be9e4cb6
+      securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+      resources: { limits: { cpu: 100m, memory: 128Mi }, requests: { cpu: 10m, memory: 64Mi } }
