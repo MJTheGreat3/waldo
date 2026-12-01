@@ -190,7 +190,7 @@ tests/failure/inject.sh matcher       # one of: crash matcher storage database w
 - It creates a throwaway account and listings (`failure-injection-*@example.com`) and deletes them at the end. Everything it stops is started again, also on Ctrl-C.
 - Results are in `reports/failure/results.txt`, one PASS or FAIL line per check, and the script exits non-zero if any failed.
 - The matcher scenario waits up to 400 seconds, because the job's retries are after 10, 60 and 300 seconds.
-- With the database down no api pod is ready, so the 5xx comes from the frontend's proxy (a 502), not from the api. The SRS asks for a controlled 503. The script accepts any 5xx and prints which one it saw.
+- With the database down no api pod is ready, so the frontend's nginx cannot reach the api. It answers within about 5 seconds with a 503, a JSON body in the api's own shape and `Retry-After: 5`, instead of waiting out nginx's 60 second timeout for a 504. The script requires that 503.
 
 ## Vault
 
