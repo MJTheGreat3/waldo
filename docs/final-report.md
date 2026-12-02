@@ -69,8 +69,8 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 - **Metrics and alerts.** Prometheus, kube-state-metrics and Grafana with an application and an infrastructure dashboard, and seven alert rules (ADR-009). An injected failure fired and cleared an alert ([evidence/p5](evidence/p5/report.md)).
 - **Logs.** One JSON line per request with a request id, shipped by Filebeat to Elasticsearch and shown in Kibana.
 - **Autoscaling.** metrics-server and two HPAs. Under 53,740 requests the api went from 1 to 4 pods and back with a search p95 of 8.99 ms against 10,000 listings. The matcher went from 1 to 3 and back with 0 failed embeds out of 5,449, after it learned to shed load; the first run failed, and why is recorded.
-- **Failure injection.** Six SRS scenarios were run on the server: pod crash, matcher, storage, database and worker down, and a bad release. 19 of 20 checks passed on the first run and the 20th was a bug in the script (evidence in [evidence/p6](evidence/p6/report.md)). With the script fixed (#93) the crash scenario passed on a rerun, and with the nginx change (#95) the database scenario answered a controlled 503 with `Retry-After` on the server, so all six now behave as the SRS says.
-- **Backup and restore.** `deploy/backup` saves the database and the photos and restores them after checking the backup (runbook, Backup and restore). `tests/backup/test.sh` passed on the server on 2026-12-01, 9 of 9 checks: a 3 second backup, a 24 second restore, the deleted listing and account back, and the photo byte for byte the same (results in #100).
+- **Failure injection.** Six SRS scenarios were run on the server: pod crash, matcher, storage, database and worker down, and a bad release. 19 of 20 checks passed on the first run and the 20th was a bug in the script (evidence in [evidence/p6](evidence/p6/report.md)). With the script fixed (#93) the crash scenario passed on a rerun, and with the nginx change (#95) the database scenario answered a controlled 503 with `Retry-After` on the server, so all six now behave as the SRS says; the database scenario passed again on 2026-12-02 with the 503 and `Retry-After` checked by the script ([evidence/p7](evidence/p7/report.md)).
+- **Backup and restore.** `deploy/backup` saves the database and the photos and restores them after checking the backup (runbook, Backup and restore). `tests/backup/test.sh` passed on the server on 2026-12-01, 9 of 9 checks: a 3 second backup, a 24 second restore, the deleted listing and account back, and the photo byte for byte the same (results in #100). It passed again on 2026-12-02 after the rebuild, on a larger database ([evidence/p7](evidence/p7/report.md)).
 - **Resources.** Minimum and measured memory and the reduced-resource profile are in [resources.md](resources.md).
 
 ## 7. Requirements traceability
@@ -142,6 +142,7 @@ NFR-018 (current desktop and mobile browsers) was checked in Chromium, including
 | Security gates: an unsigned image refused, a CRITICAL CVE stopping a build | plan P4 section |
 | Why each choice was made | [adr/](adr/), 13 records |
 | A clean rebuild of the cluster: three runs, the defects found, the timings | [evidence/p7](evidence/p7/rebuild.md) |
+| Backup and restore after the rebuild, and the database-down 503 | [evidence/p7](evidence/p7/report.md) |
 | How to run, back up, restore, recover | [runbook.md](runbook.md) |
 | The demo and what to do when it goes wrong | [demo.md](demo.md) |
 
@@ -152,7 +153,6 @@ Two people worked on one repository through pull requests, each reviewed and app
 ## 10. Limitations and what is still open
 
 - **Not yet done.** The recorded backup demo (AC-15).
-- **Results kept only in pull requests.** The backup and restore test and the database-down 503 passed on the server; their output is in #100 and #95 and summarised in section 6, not in the evidence files. The NFR-002 run is in [evidence/p6](evidence/p6/report.md).
 - **Matcher data.** The evaluation pairs share a background across both frames, which is easier than real owner and finder photos, so the 0.5 visual floor is provisional. Embeddings are keyed by model version, so a listing not matched since the model changed needs a backfill job before it ranks against new listings.
 - **Single node.** Postgres, Redis and SeaweedFS are single replicas on one machine. A node loss is a restore from backup, not a failover.
 - **Notifications** are in-app only; there is no email.

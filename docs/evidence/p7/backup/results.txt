@@ -1,0 +1,13 @@
+Backup and restore test, 2026-12-02T05:43:50Z
+      test listing 65fb7625-a27f-4f1f-b2a5-8593000677d4, photo 6ee380ac-b47a-4233-8db0-864ef22f8c23, photo sha256 2826c6e490cb...
+PASS  backup finished in 3 s (144822 bytes of database, 2693120 bytes of photos)
+PASS  the data is gone: the listing answers 404
+PASS  the test account cannot sign in
+PASS  restore finished in 24 s
+PASS  the api answers
+PASS  the test listing is back
+PASS  the test account signs in with its old password
+PASS  the photo is byte for byte the same
+PASS  migration version, row counts and object count are the same as before
+
+All checks passed.

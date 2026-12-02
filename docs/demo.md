@@ -17,12 +17,9 @@ DEMO_PASSWORD=... tests/demo/prepare.sh
 
 If the site is empty (after a rebuild, say), first give it content to browse: `SEED_PASSWORD=... python3 tests/demo/seed.py` publishes 46 listings by eight accounts, with twelve strong matches between them (runbook, Rebuild from scratch). It leaves out the astronaut and brick photos, which the demo uses.
 
-`prepare.sh` checks every part the demo shows and makes four accounts: `demo-alice`, `demo-bob` (users), `demo-mod` (moderator) and `demo-admin` (admin), all `@example.com` with `DEMO_PASSWORD`. It must end with "Ready for the demo." Each FIX line says what to do. On this cluster Grafana and Kibana need port-forwards:
+`prepare.sh` checks every part the demo shows and makes four accounts: `demo-alice`, `demo-bob` (users), `demo-mod` (moderator) and `demo-admin` (admin), all `@example.com` with `DEMO_PASSWORD`. It must end with "Ready for the demo." Each FIX line says what to do. Grafana (:3000) and Kibana (:5601) are mapped by the cluster's `kind-config.yaml`; only a cluster made before that needs the port-forward its FIX line gives.
 
-```
-kubectl --context kind-waldo -n monitoring port-forward svc/grafana 3000 &
-kubectl --context kind-waldo -n logging port-forward svc/kibana 5601 &
-```
+Sign-ins are rate limited: 20 per client and 5 per account in 15 minutes, and every browser on the server Mac counts as one client. A rehearsal, `cleanup.sh` and `prepare.sh` in a row can use them up; `cleanup.sh` then says "too many attempts". Leave 15 minutes between the last rehearsal and the demo, which also lets the counters reset.
 
 Open, each in its own window, at a size the room can read:
 
@@ -36,7 +33,7 @@ Open, each in its own window, at a size the room can read:
 | Kibana | the "Waldo logs" dashboard | elastic |
 | Terminal | repo root, large font | |
 
-Photos are in the repo: `services/matcher/eval/data/astronaut-lost.jpg` (Alice), `astronaut-found.jpg` (Bob), and `brick-found.jpg` as an item that is not a match.
+Photos are in the repo: `services/matcher/eval/data/astronaut-lost.jpg` (Alice), `astronaut-found.jpg` (Bob), `brick-found.jpg` as an item that is not a match, and `camera-found.jpg` for step 5. A listing cannot be published without a photo.
 
 ## The demo
 
@@ -81,7 +78,7 @@ Say: the band is a likelihood, not a certainty. The photo signal comes from a DI
 
 ### 5. Moderation (Dheeraj, AC-08)
 
-1. As **Bob**: publish a found listing, "Phone found", saying "Pay a small fee and I will return it."
+1. As **Bob**: publish a found listing, "Camera found", Electronics, with `camera-found.jpg`, saying "Pay a small fee and I will return it."
 2. As **Alice**: open it, **Report this listing**, choose "Suspicious or a scam", add "Asks for a fee". Send.
 3. As **demo-mod**: Moderation shows the listing with the report, and no reporter name. Add the note "Fee for return", then **Hide listing**. As Alice, the listing is gone (404).
 4. As **demo-mod**: the Audit trail shows the hide with its note, and the claim's accept and return from step 4.
@@ -140,10 +137,11 @@ If the build is not done yet, show the previous `main` build's stage view, and c
 
 ### 11. Evidence for what takes too long to run live (Mathew)
 
-All of it is in `docs/evidence/p6/report.md`:
+It is in `docs/evidence/p6/report.md`, and the reruns after the rebuild are in `docs/evidence/p7/`:
 - **Vault:** `docker exec -e VAULT_ADDR=http://127.0.0.1:8200 waldo-vault vault status` shows it unsealed. Without `VAULT_ADDR` the CLI tries HTTPS and fails, since Vault listens on loopback without TLS. The Jenkins log of step 9 shows the Docker Hub and Cosign secrets read with the `jenkins` AppRole, and nothing in Jenkins' own credentials (ADR-010).
 - **Autoscaling:** under the k6 load test the api went from 1 to 4 pods and back, with a search p95 of 8.99 ms, and the matcher went from 1 to 3 with no failed embeds.
-- **Failure injection:** all six SRS scenarios pass: matcher, storage and database down, worker down, a bad release, and a pod crash. The database case answers a controlled 503.
+- **Failure injection:** all six SRS scenarios pass: matcher, storage and database down, worker down, a bad release, and a pod crash. The database case answers a controlled 503 with `Retry-After` (rerun in P7).
+- **Backup and restore:** `tests/backup/test.sh` passed 9 of 9 again after the rebuild: a 3 s backup, a 24 s restore, and the photo byte for byte the same (P7).
 
 ### 12. Close (both, AC-16)
 

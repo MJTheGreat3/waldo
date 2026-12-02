@@ -1,0 +1,11 @@
+Failure injection, 2026-12-02T05:44:25Z, account failure-injection-89133@example.com
+== Database unavailable: scale postgres to 0
+PASS  the api's readiness fails when the database is down
+PASS  a request gets a controlled 503
+PASS  it carries Retry-After
+      body: {"detail":"The service is unavailable. Try again shortly."}
+   restore: postgres back to 1
+PASS  the api answers again with no manual step
+PASS  the data survived the restart
+
+All checks passed.
