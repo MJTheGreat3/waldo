@@ -1,6 +1,6 @@
 # Rebuild from scratch: checklist
 
-The plan's P7 exit is that a clean rebuild reaches a working demo. This is the checklist for proving it on the server Mac, and the sheet to write the result on. Do it once, ahead of the rehearsals, so that anything it finds is fixed before the viva.
+The plan's P7 exit is that a clean rebuild reaches a working demo. This is the checklist for proving it on the server Mac, and the sheet to write the result on. Do it once, ahead of the rehearsals, so that anything it finds is fixed before the demo.
 
 Two levels. Level 1 is the one to do: it throws away the cluster and everything in it and builds it again. Level 2 also throws away Jenkins, Vault and the container runtime, which is what a replacement Mac would need; it costs a lot more and is optional.
 

@@ -1,6 +1,6 @@
 # Demo script
 
-The live demo for the viva, and the script for the backup recording (AC-15). It covers SRS 14.2 and the plan's rubric items, in an order where nothing waits on anything slow. About 25 minutes for the core, plus optional steps if time allows. Both of us present: Dheeraj the app and the matching, Mathew the pipeline and the infrastructure (AC-16).
+The live demo, and the script for the backup recording (AC-15). It covers SRS 14.2 and the plan's toolchain items, in an order where nothing waits on anything slow. About 25 minutes for the core, plus optional steps if time allows. Both of us present: Dheeraj the app and the matching, Mathew the pipeline and the infrastructure (AC-16).
 
 ## The day before
 

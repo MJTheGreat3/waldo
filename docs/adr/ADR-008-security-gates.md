@@ -5,7 +5,7 @@
 
 ## Context
 
-The course asks for a DevSecOps pipeline, and the plan's P4 exit is that an unsigned image and an image with a known CRITICAL CVE are both rejected. The pipeline is one Jenkinsfile (`ci/Jenkinsfile`) that runs on the server Mac, and the cluster is a single kind node. We want every gate to say what it blocks on, so a red build always has a clear reason.
+The plan calls for a DevSecOps pipeline, and the plan's P4 exit is that an unsigned image and an image with a known CRITICAL CVE are both rejected. The pipeline is one Jenkinsfile (`ci/Jenkinsfile`) that runs on the server Mac, and the cluster is a single kind node. We want every gate to say what it blocks on, so a red build always has a clear reason.
 
 ## Decision
 

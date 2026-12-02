@@ -1,6 +1,6 @@
 # Waldo: final report
 
-Waldo is a lost and found platform with image-based matching, delivered through a DevSecOps and MLOps pipeline. It is the final project for SPE (CSE 816), built by two people. This report says what was built, how each rubric item and each SRS requirement is covered, where the evidence is, and what is still open. The requirements are in [srs/README.md](srs/README.md), the order of work in [plan.md](plan.md), the decisions in [adr/](adr/), and the way to run everything in [runbook.md](runbook.md).
+Waldo is a lost and found platform with image-based matching, delivered through a DevSecOps and MLOps pipeline. It was built by two people. This report says what was built, how each part of the toolchain and each SRS requirement is covered, where the evidence is, and what is still open. The requirements are in [srs/README.md](srs/README.md), the order of work in [plan.md](plan.md), the decisions in [adr/](adr/), and the way to run everything in [runbook.md](runbook.md).
 
 ## 1. What it is
 
@@ -28,13 +28,13 @@ A push to GitHub reaches Jenkins through an ngrok webhook (ADR-005). Every build
 
 Pull requests run the first four stages. `main` is protected: one approval, a stale approval dismissed on a new push, the Jenkins check required, and no bypass, including for admins.
 
-## 3. Rubric mapping
+## 3. Toolchain coverage
 
-| Rubric item | Where it is covered | Evidence |
+| Toolchain item | Where it is covered | Evidence |
 | --- | --- | --- |
 | Jenkins with a GitHub hook trigger | multibranch job configured as code; webhook through ngrok that forwards only `/github-webhook/` | runbook, Set up the server; demo step 1 |
 | Docker and Compose | one Dockerfile per service, multi-stage with a test target; `docker-compose.yml` runs the whole stack | `make up` |
-| Ansible, roles for the advanced mark | twelve roles (`colima`, `kind`, `kyverno`, `vault`, `metrics_server`, `jenkins`, `ngrok`, `helm_deploy`, `monitoring`, `logging`, `node_images`, `node_prune`), shared settings in `group_vars`, tags per role, `ansible-lint` passes at its strictest profile | plan P6 |
+| Ansible, organised in roles | twelve roles (`colima`, `kind`, `kyverno`, `vault`, `metrics_server`, `jenkins`, `ngrok`, `helm_deploy`, `monitoring`, `logging`, `node_images`, `node_prune`), shared settings in `group_vars`, tags per role, `ansible-lint` passes at its strictest profile | plan P6 |
 | Kubernetes | kind, Helm charts for the app, monitoring and logging, NetworkPolicies, probes, HPAs | ADR-001, ADR-008 |
 | ELK with a Kibana dashboard | Filebeat, Elasticsearch, Kibana, a "Waldo logs" dashboard imported by the chart | [evidence/p5](evidence/p5/report.md), ADR-009 |
 | Push to Docker Hub | every `main` build, tagged by commit, signed | demo step 9 |

@@ -5,7 +5,7 @@
 
 ## Context
 
-The course asks for a Kibana log dashboard, and the SRS asks for request counts, matching jobs, inference time, queue depth and pod health, with alerts for a service being down, a high error rate and a queue backlog. The whole cluster is one kind node on a 16 GB Mac, with Colima capped at 10 GB. The kind node used about 3.2 GiB before this work, so the monitoring and logging stacks have to be small and easy to leave out.
+The plan calls for a Kibana log dashboard, and the SRS asks for request counts, matching jobs, inference time, queue depth and pod health, with alerts for a service being down, a high error rate and a queue backlog. The whole cluster is one kind node on a 16 GB Mac, with Colima capped at 10 GB. The kind node used about 3.2 GiB before this work, so the monitoring and logging stacks have to be small and easy to leave out.
 
 ## Decision
 
@@ -32,7 +32,7 @@ Image versions follow the same rule as the rest of the project: nothing newer th
 ## Alternatives considered
 
 - **kube-prometheus-stack.** Brings the Prometheus Operator, Alertmanager, node exporter and many dashboards. It is far heavier than this cluster needs, and a few plain manifests are easier to explain.
-- **Loki and Promtail instead of Elasticsearch.** Much lighter, but the rubric asks for ELK and Kibana.
+- **Loki and Promtail instead of Elasticsearch.** Much lighter, but the plan calls for ELK and Kibana.
 - **Fluentd or Logstash instead of Filebeat.** Filebeat is smaller and is enough to read files and ship JSON.
 - **Alertmanager.** The alerts only show on Prometheus's Alerts page and in Grafana. Nothing sends a notification, which is acceptable for a demo on one machine.
 - **Elasticsearch with security off.** It would remove the user files, but Kibana is exposed on a NodePort, and that would make it an open login to the logs.
