@@ -24,7 +24,7 @@ A push to GitHub reaches Jenkins through an ngrok webhook (ADR-005). Every build
 3. **Tests.** Unit tests and the matcher's model gate in each image's test stage, then the api's and the worker's integration tests against a throwaway Postgres, Redis and SeaweedFS.
 4. **Images.** Build, Trivy image scan (a fixable HIGH or CRITICAL blocks), Syft SBOM.
 5. **Publish (main only).** Push to Docker Hub, then Cosign signs each image by digest and attaches the SBOM. The Cosign key and the Docker Hub token are read from Vault by `withVault`.
-6. **Deploy (main only).** Ansible and Helm install the release with `--atomic`; Kyverno admits only signed images. Then the smoke test and the ZAP baseline.
+6. **Deploy (main only).** Ansible pulls any image the node lacks, then Helm installs the release with `--atomic`; Kyverno admits only signed images. Unused images are pruned last. Then the smoke test and the ZAP baseline.
 
 Pull requests run the first four stages. `main` is protected: one approval, a stale approval dismissed on a new push, the Jenkins check required, and no bypass, including for admins.
 
@@ -34,7 +34,7 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 | --- | --- | --- |
 | Jenkins with a GitHub hook trigger | multibranch job configured as code; webhook through ngrok that forwards only `/github-webhook/` | runbook, Set up the server; demo step 1 |
 | Docker and Compose | one Dockerfile per service, multi-stage with a test target; `docker-compose.yml` runs the whole stack | `make up` |
-| Ansible, roles for the advanced mark | ten roles (`colima`, `kind`, `kyverno`, `vault`, `metrics_server`, `jenkins`, `ngrok`, `helm_deploy`, `monitoring`, `logging`), shared settings in `group_vars`, tags per role, `ansible-lint` passes at its strictest profile | plan P6 |
+| Ansible, roles for the advanced mark | twelve roles (`colima`, `kind`, `kyverno`, `vault`, `metrics_server`, `jenkins`, `ngrok`, `helm_deploy`, `monitoring`, `logging`, `node_images`, `node_prune`), shared settings in `group_vars`, tags per role, `ansible-lint` passes at its strictest profile | plan P6 |
 | Kubernetes | kind, Helm charts for the app, monitoring and logging, NetworkPolicies, probes, HPAs | ADR-001, ADR-008 |
 | ELK with a Kibana dashboard | Filebeat, Elasticsearch, Kibana, a "Waldo logs" dashboard imported by the chart | [evidence/p5](evidence/p5/report.md), ADR-009 |
 | Push to Docker Hub | every `main` build, tagged by commit, signed | demo step 9 |
@@ -109,7 +109,7 @@ Pull requests run the first four stages. `main` is protected: one approval, a st
 | NFR-008, 010 | authentication and object-level authorization on every route; proof visible only to the parties and moderators | authorization tests |
 | NFR-009 | areas only, never coordinates; no emails in claim or match views | tests of the response shapes |
 | NFR-011, 012 | guided create flow; keyboard, labels, focus handling, axe on every page | frontend tests |
-| NFR-013 | tests in every service | about 300 test functions across the api, worker and matcher, and about 150 frontend tests |
+| NFR-013 | tests in every service | about 300 test functions across the api, worker and matcher, and over 120 frontend tests |
 | NFR-014, 015 | runs on kind with no cloud service; JSON logs with request ids, metrics, probes | the cluster |
 | NFR-016 | measured memory and the `values-small.yaml` profile | resources.md |
 | NFR-017 | Alembic migrations 0001 to 0011, applied by an init container | ADR-014 notes the rolling-update caveat |
@@ -141,19 +141,20 @@ NFR-018 (current desktop and mobile browsers) was checked in Chromium, including
 | Autoscaling, the failed and the clean matcher run, live patch, failure injection | [evidence/p6](evidence/p6/report.md) |
 | Security gates: an unsigned image refused, a CRITICAL CVE stopping a build | plan P4 section |
 | Why each choice was made | [adr/](adr/), 13 records |
+| A clean rebuild of the cluster: three runs, the defects found, the timings | [evidence/p7](evidence/p7/rebuild.md) |
 | How to run, back up, restore, recover | [runbook.md](runbook.md) |
 | The demo and what to do when it goes wrong | [demo.md](demo.md) |
 
 ## 9. Team
 
-Two people worked on one repository through pull requests, each reviewed and approved by the other, with `main` protected. The history has about 100 merged pull requests, 51 and 49 commits by the two authors. In broad terms, Mathew built the platform and the pipeline: Ansible, Jenkins, Kyverno, Vault, the charts, NetworkPolicies, monitoring and logging, autoscaling, the load, live patch, failure and backup tests. Dheeraj built the services and the product: the api, the worker, the matcher, the frontend, the claims, moderation and admin work, and the model evaluation and canary. Both reviewed and fixed each other's work; several defects found in review are recorded in the pull requests.
+Two people worked on one repository through pull requests, each reviewed and approved by the other, with `main` protected. The history has over 100 merged pull requests, and 57 and 52 commits by the two authors. In broad terms, Mathew built the platform and the pipeline: Ansible, Jenkins, Kyverno, Vault, the charts, NetworkPolicies, monitoring and logging, autoscaling, the load, live patch, failure and backup tests. Dheeraj built the services and the product: the api, the worker, the matcher, the frontend, the claims, moderation and admin work, and the model evaluation and canary. Both reviewed and fixed each other's work; several defects found in review are recorded in the pull requests.
 
 ## 10. Limitations and what is still open
 
 - **Not yet done.** The recorded backup demo (AC-15).
-- **Run but not yet copied into the evidence files.** The backup and restore test and the database-down 503 passed on the server (results in #100 and in this report, section 6). The NFR-002 run is in [evidence/p6](evidence/p6/report.md).
+- **Results kept only in pull requests.** The backup and restore test and the database-down 503 passed on the server; their output is in #100 and #95 and summarised in section 6, not in the evidence files. The NFR-002 run is in [evidence/p6](evidence/p6/report.md).
 - **Matcher data.** The evaluation pairs share a background across both frames, which is easier than real owner and finder photos, so the 0.5 visual floor is provisional. Embeddings are keyed by model version, so a listing not matched since the model changed needs a backfill job before it ranks against new listings.
 - **Single node.** Postgres, Redis and SeaweedFS are single replicas on one machine. A node loss is a restore from backup, not a failover.
 - **Notifications** are in-app only; there is no email.
 - **Admins** are made in the database, by design. Moderators are made on the Admin page.
-- **Disk.** The logging stack can fill the VM disk. Images no container uses are pruned after each deploy, and the demo preparation script checks the disk.
+- **Disk.** The logging stack can fill the VM disk. Images no container uses are pruned at the end of each deploy, and the demo preparation script checks the disk.

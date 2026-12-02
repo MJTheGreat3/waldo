@@ -59,15 +59,17 @@ cd deploy/ansible
 ansible-playbook provision.yml -e @~/.waldo-secrets.yml
 ```
 
-This runs five roles, in order:
+This runs seven roles, in order:
 
 - `colima`: installs Colima, Docker and buildx, starts the VM at the size above, makes `colima` the Docker context, and adds a login agent (`com.waldo.colima`) so the VM starts again after a reboot. A running VM is never restarted; if its size differs from the role, the playbook prints a warning and resizing is a manual `colima stop` and rerun.
 - `vault`: see Vault below.
 - `kind`: installs kind, kubectl and Helm, and creates the `waldo` cluster on the pinned node image if it does not exist. An existing cluster is never recreated, since that would delete its volumes.
+- `kyverno`: installs Kyverno, which admits only images signed with the Waldo key.
+- `metrics_server`: installs metrics-server, which the HPAs and `kubectl top` need; it only applies when the cluster differs from the vendored manifest.
 - `jenkins`: Jenkins LTS under launchd on `127.0.0.1:8081`, plugins from `plugins.txt` (a build's stages, grouped, are on its Pipeline Overview page from the Pipeline Graph View plugin), and configuration as code for the admin user, the `dockerhub`, `github` and `github-webhook-secret` credentials, and the `waldo` multibranch job. Builds always use Colima (`DOCKER_HOST`).
 - `ngrok`: a tunnel on the static domain that forwards only `/github-webhook/` and returns 404 for everything else.
 
-The playbook is safe to rerun, and one role can be run alone with its name as a tag: `--tags colima`, `vault`, `kind`, `kyverno`, `metrics_server`, `jenkins` or `ngrok` (`site.yml` has `helm_deploy`, `monitoring` and `logging`). Settings that more than one role needs, such as the kube and Docker contexts and where Vault listens, are in `deploy/ansible/inventory/group_vars/all.yml`; everything else is in the role's `defaults/main.yml`. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
+The playbook is safe to rerun, and one role can be run alone with its name as a tag: `--tags colima`, `vault`, `kind`, `kyverno`, `metrics_server`, `jenkins` or `ngrok` (`site.yml` has `helm_deploy`, `monitoring`, `logging` and `node_prune`). Settings that more than one role needs, such as the kube and Docker contexts and where Vault listens, are in `deploy/ansible/inventory/group_vars/all.yml`; everything else is in the role's `defaults/main.yml`. Change Jenkins settings in `roles/jenkins/templates/jenkins.yaml.j2`, not in the UI; UI changes are overwritten on restart.
 
 Jenkins login: user `admin`, password in `~/.jenkins-secrets/JENKINS_ADMIN_PASSWORD`. The UI is only at `http://localhost:8081`.
 
@@ -267,7 +269,7 @@ The `vault` role runs Vault 2.2.2 as a container named `waldo-vault` under Colim
 | Builds land in Docker Desktop or OrbStack | Jenkins pins `DOCKER_HOST` to Colima. For your own shell, run `docker context use colima`. |
 | Jenkins does not start | `tail -100 ~/.jenkins/jenkins.log`. A JCasC error names the bad key in the template. |
 | Webhook builds do not start | `tail ~/.config/waldo-ngrok/ngrok.log`, and check Recent Deliveries on the GitHub webhook page. |
-| The logging deploy fails with `cluster_block_exception`, or Elasticsearch will not start | The VM disk is full: Elasticsearch stops writing at 95% (its flood-stage watermark) and starts moving shards away at 90%. `docker exec waldo-control-plane df -h /var` shows it. Unused images pile up in the kind node; the deploy prunes them after each rollout, and by hand it is `docker exec waldo-control-plane crictl --timeout 120s rmi --prune`. The build cache on the Mac can also be large: `docker builder prune`. |
+| The logging deploy fails with `cluster_block_exception`, or Elasticsearch will not start | The VM disk is full: Elasticsearch stops writing at 95% (its flood-stage watermark) and starts moving shards away at 90%; the write block lifts only once the disk is back under 90%. `docker exec waldo-control-plane df -h /var` shows it. Unused images pile up in the kind node; the deploy prunes them at its end, and by hand it is `docker exec waldo-control-plane crictl --timeout 120s rmi --prune`. The build cache on the Mac can also be large: `docker builder prune`. |
 | Restart a service | `launchctl kickstart -k gui/$(id -u)/com.waldo.jenkins` (or `com.waldo.ngrok`) |
 
 ## Manual deploy (when Jenkins is down)

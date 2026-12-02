@@ -53,7 +53,7 @@ These have all happened on this project at least once.
 | The deploy is refused by Kyverno | The tag has no signature. Use a tag from a `main` build that ran Sign, never one from before signing. |
 | Kyverno's signature checks time out or hit a rate limit | The `dockerhub-credentials` Secret in the `kyverno` namespace is missing. The deploy writes it from the Docker Hub token. |
 | Elasticsearch never becomes Ready, or the pull times out | The Elasticsearch image once hit the kubelet's pull deadline. Delete `elasticsearch-0` and let it retry. A full disk also stops it: see below. |
-| Logging deploy fails with a `cluster_block_exception` | The VM disk is over Elasticsearch's flood-stage watermark. Prune: `docker exec waldo-control-plane crictl --timeout 120s rmi --prune`. The deploy now does this by itself after each rollout. |
+| Logging deploy fails with a `cluster_block_exception` | The VM disk is over Elasticsearch's flood-stage watermark. Prune: `docker exec waldo-control-plane crictl --timeout 120s rmi --prune`. The deploy now does this by itself at its end. |
 | Grafana or Kibana is not on its port | The cluster was not created from the current `kind-config.yaml`. Delete and rebuild, or port-forward. |
 | The api cannot reach the database right after a restore | Give it a minute: the api's init container migrates, then it becomes ready. |
 | A push hangs for an hour | The macOS keychain is locked; the push stage now avoids it, but a build from before that fix would hang. |

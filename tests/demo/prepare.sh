@@ -39,7 +39,7 @@ hook=$(code "https://$domain/github-webhook/")
 sealed=$(curl -s --max-time 5 http://127.0.0.1:8200/v1/sys/seal-status | sed -n 's/.*"sealed":\([a-z]*\).*/\1/p')
 [ "$sealed" = false ] && ok "Vault is unsealed" || bad "Vault is sealed or down: unseal it (runbook, Vault)"
 disk=$(docker exec waldo-control-plane df --output=pcent /var 2>/dev/null | tail -1 | tr -dc '0-9')
-[ "${disk:-100}" -lt 85 ] && ok "disk at ${disk}%" || bad "disk at ${disk}%: Elasticsearch stops writing at 95 (runbook, Troubleshooting)"
+[ "${disk:-100}" -lt 85 ] && ok "disk at ${disk}%" || bad "disk at ${disk}%: Elasticsearch stops writing at 95 and resumes under 90 (runbook, Troubleshooting)"
 [ "$(k -n waldo get hpa --no-headers 2>/dev/null | wc -l | tr -d ' ')" -ge 2 ] && ok "both HPAs exist" || bad "an HPA is missing"
 [ "$(psql "select version_num from alembic_version")" = "$(ls services/api/migrations/versions | sed -n 's/^\([0-9]\{4\}\)_.*/\1/p' | sort | tail -1)" ] \
   && ok "the database is at the latest migration" || bad "the database is not at the latest migration"
