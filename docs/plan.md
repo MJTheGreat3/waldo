@@ -204,7 +204,15 @@ Done so far (evidence in [evidence/p6](evidence/p6/report.md)): Vault holds the 
 - SRS: AC-15, AC-16.
 - Exit: a clean rebuild reaches a working demo and the recording exists.
 
-Done so far: NFR-001 (search p95 8.99 ms at 10,000 listings, P6) and NFR-002 (listing creation p95 25.66 ms, 0 of 494 requests failed) are measured on the server ([evidence/p6](evidence/p6/report.md)); the backup and restore round trip passed on the server, 9 of 9 checks (#100); the demo script with its prepare and cleanup scripts is written ([demo.md](demo.md)); the final report with rubric and SRS traceability is in [final-report.md](final-report.md); the rebuild-from-scratch test (Level 1, checklist in [rebuild.md](rebuild.md)) passed on its third run in 25 minutes, after two runs found cold-cluster deploy defects that #108 fixes ([evidence/p7](evidence/p7/rebuild.md)). Still open: the feature freeze, two rehearsals and the recording.
+Done so far: NFR-001 (search p95 8.99 ms at 10,000 listings, P6) and NFR-002 (listing creation p95 25.66 ms, 0 of 494 requests failed) are measured on the server ([evidence/p6](evidence/p6/report.md)); the backup and restore round trip passed on the server, 9 of 9 checks (#100); the demo script with its prepare and cleanup scripts is written ([demo.md](demo.md)); the final report with rubric and SRS traceability is in [final-report.md](final-report.md); the rebuild-from-scratch test (Level 1, checklist in [rebuild.md](rebuild.md)) passed on its third run in 25 minutes, after two runs found cold-cluster deploy defects that #108 fixes ([evidence/p7](evidence/p7/rebuild.md)). The feature freeze started on 2026-12-02 at main 79daba24 (below). Still open: two rehearsals and the recording.
+
+**Feature freeze, from 2026-12-02.** Until the demo, a pull request to `main` is only one of these:
+- a fix for a defect, found in a rehearsal or otherwise, with how it was found in its description;
+- a security fix that a pipeline gate requires, such as a base image or dependency update for a fixable HIGH or CRITICAL CVE that Trivy blocks;
+- documentation and evidence: the report, the runbook, the demo script, the evidence files;
+- the demo's footer PR (#112), merged live in step 1.
+
+No new features, no refactoring, and no dependency upgrades for their own sake. Every PR still goes through review and the Jenkins check.
 
 **Cut order if time runs out:** Should-priority items go first (FR-003, FR-016, FR-025, FR-026, FR-029, FR-030, and the Should NFRs). The mandatory rubric items stay.
 
