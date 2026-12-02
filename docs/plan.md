@@ -1,21 +1,21 @@
 # Waldo project plan
 
-Lost and found platform with image-based matching, delivered through a full DevSecOps and MLOps pipeline. This is the SPE (CSE 816) final project. The requirements live in [srs/README.md](srs/README.md); this file says how and in what order we build them.
+Lost and found platform with image-based matching, delivered through a full DevSecOps and MLOps pipeline. The requirements live in [srs/README.md](srs/README.md); this file says how and in what order we build them.
 
 Where this plan and the SRS disagree, this plan wins. The differences are:
 
-- Docker Hub instead of GHCR (the course rubric asks for Docker Hub).
-- ELK added for logs (rubric). Prometheus and Grafana stay for metrics.
-- HashiCorp Vault for runtime secrets (rubric). Ansible Vault only for bootstrap variables.
+- Docker Hub instead of GHCR.
+- ELK added for logs, with a Kibana dashboard. Prometheus and Grafana stay for metrics.
+- HashiCorp Vault for runtime secrets. Ansible Vault only for bootstrap variables.
 - Jenkins runs on the server Mac and deploys locally (ADR-005). The GitHub webhook reaches it through ngrok; Tailscale is not used.
 
-## Rubric mapping
+## Toolchain coverage
 
-| Rubric item | Where it is covered |
+| Toolchain item | Where it is covered |
 | --- | --- |
 | Jenkins with GitHub hook trigger | P0, webhook through ngrok |
 | Docker and Compose | P1 |
-| Ansible playbooks, roles for the advanced mark | P0 `helm_deploy`, `jenkins`, `ngrok`; P1 roles; P6 cleanup |
+| Ansible playbooks, organised in roles | P0 `helm_deploy`, `jenkins`, `ngrok`; P1 roles; P6 cleanup |
 | Kubernetes | kind on the server Mac, Helm charts |
 | ELK with a Kibana dashboard | P5 |
 | Push to Docker Hub | P0 |
@@ -200,11 +200,11 @@ Done so far (evidence in [evidence/p6](evidence/p6/report.md)): Vault holds the 
 
 - Feature freeze.
 - k6 or Locust run against NFR-001 and NFR-002, backup and restore test, rebuild-from-scratch test of the server Mac.
-- Demo script rehearsed twice, backup demo recording, final report with rubric and SRS traceability.
+- Demo script rehearsed twice, backup demo recording, final report with toolchain and SRS traceability.
 - SRS: AC-15, AC-16.
 - Exit: a clean rebuild reaches a working demo and the recording exists.
 
-Done so far: NFR-001 (search p95 8.99 ms at 10,000 listings, P6) and NFR-002 (listing creation p95 25.66 ms, 0 of 494 requests failed) are measured on the server ([evidence/p6](evidence/p6/report.md)); the backup and restore round trip passed on the server, 9 of 9 checks (#100); the demo script with its prepare and cleanup scripts is written ([demo.md](demo.md)); the final report with rubric and SRS traceability is in [final-report.md](final-report.md); the rebuild-from-scratch test (Level 1, checklist in [rebuild.md](rebuild.md)) passed on its third run in 25 minutes, after two runs found cold-cluster deploy defects that #108 fixes ([evidence/p7](evidence/p7/rebuild.md)). The feature freeze started on 2026-12-02 at main 79daba24 (below). Still open: two rehearsals and the recording.
+Done so far: NFR-001 (search p95 8.99 ms at 10,000 listings, P6) and NFR-002 (listing creation p95 25.66 ms, 0 of 494 requests failed) are measured on the server ([evidence/p6](evidence/p6/report.md)); the backup and restore round trip passed on the server, 9 of 9 checks (#100); the demo script with its prepare and cleanup scripts is written ([demo.md](demo.md)); the final report with toolchain and SRS traceability is in [final-report.md](final-report.md); the rebuild-from-scratch test (Level 1, checklist in [rebuild.md](rebuild.md)) passed on its third run in 25 minutes, after two runs found cold-cluster deploy defects that #108 fixes ([evidence/p7](evidence/p7/rebuild.md)). The feature freeze started on 2026-12-02 at main 79daba24 (below). Still open: two rehearsals and the recording.
 
 **Feature freeze, from 2026-12-02.** Until the demo, a pull request to `main` is only one of these:
 - a fix for a defect, found in a rehearsal or otherwise, with how it was found in its description;
@@ -214,7 +214,7 @@ Done so far: NFR-001 (search p95 8.99 ms at 10,000 listings, P6) and NFR-002 (li
 
 No new features, no refactoring, and no dependency upgrades for their own sake. Every PR still goes through review and the Jenkins check.
 
-**Cut order if time runs out:** Should-priority items go first (FR-003, FR-016, FR-025, FR-026, FR-029, FR-030, and the Should NFRs). The mandatory rubric items stay.
+**Cut order if time runs out:** Should-priority items go first (FR-003, FR-016, FR-025, FR-026, FR-029, FR-030, and the Should NFRs). The core toolchain stays.
 
 ## Git and PR workflow
 
@@ -240,7 +240,7 @@ No new features, no refactoring, and no dependency upgrades for their own sake. 
 | ngrok unavailable or free-tier limits hit | switch the job to SCM polling until the tunnel is back |
 | Another app takes port 8080 or the Docker context | Jenkins pins `DOCKER_HOST` to Colima; runbook covers freeing 8080 |
 | Matcher model too heavy or inaccurate | small ONNX model, labelled set and gate catch regressions early |
-| Time runs out | cut order above, mandatory rubric items protected |
+| Time runs out | cut order above, the core toolchain protected |
 
 ## Demo script
 

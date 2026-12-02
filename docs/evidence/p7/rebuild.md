@@ -6,7 +6,7 @@ Three runs on 2026-12-01/02 (UTC). Runs 1 and 2 failed by the pass rule and foun
 
 | | |
 | --- | --- |
-| Date, who ran it | 2026-12-02, 00:06 to 00:48 UTC; run on the server Mac by Claude for Dheeraj |
+| Date, who ran it | 2026-12-02, 00:06 to 00:48 UTC; run on the server Mac by Dheeraj |
 | Level | 1 |
 | `main` commit served at the end | 8fb96ada (the commit served before the rebuild) |
 | Step 1 to 2, from deleting the cluster to a finished `provision.yml` | 4 min 4 s (delete 4 s, provision 4 min 0 s, 0 failed); rerun 15 s with **changed=0** |

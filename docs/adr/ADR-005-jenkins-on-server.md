@@ -5,7 +5,7 @@
 
 ## Context
 
-The rubric asks for Jenkins triggered by a GitHub hook, images pushed to Docker Hub, and deployment with Ansible to Kubernetes. We have no paid cloud. The cluster is kind on Colima on one MacBook Air M5 with 16 GB, behind a home network with no public IP.
+The plan calls for Jenkins triggered by a GitHub hook, images pushed to Docker Hub, and deployment with Ansible to Kubernetes. We have no paid cloud. The cluster is kind on Colima on one MacBook Air M5 with 16 GB, behind a home network with no public IP.
 
 ## Decision
 

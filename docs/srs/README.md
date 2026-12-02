@@ -5,11 +5,9 @@ SPECIFICATION**
 
 **Lost & Found with Image-Based Matching**
 
-Version 1.0 \| Draft for Capstone Project
+Version 1.0 \| Draft
 
-CSE 816 — Software Production Engineering\
-M.Tech (CSE), Term I, 2026–27\
-End-to-End DevOps Capstone \| Team of Two
+End-to-End DevOps Project \| Team of Two
 
 # Document Control
 
@@ -18,8 +16,8 @@ End-to-End DevOps Capstone \| Team of Two
 | Document | Software Requirements Specification (SRS) |
 | Project | Lost & Found with Image-Based Matching |
 | Version | 1.0 — Draft |
-| Status | Proposed; requirements to be validated by the team/faculty |
-| Intended audience | Project team, faculty evaluator, testers, and demo audience |
+| Status | Proposed; requirements to be validated by the team |
+| Intended audience | Project team, reviewers, testers, and demo audience |
 | Primary deployment target | Laptop-runnable local Kubernetes (kind on Colima) on a dedicated server MacBook reached over Tailscale; Jenkins + Ansible deliver releases |
 | Project delivery | Source code, pipeline, manifests, report, demo, backup recording |
 
@@ -74,7 +72,7 @@ Appendix B. Glossary
 
 ## 1.1 Purpose
 
-This SRS defines the requirements for a web-based Lost & Found platform that helps people report lost or found belongings and discover possible matches. The platform will use image similarity as one signal, combined with item category, textual attributes, time, and approximate location, to recommend likely matches. The system is intended to be developed incrementally and delivered through a complete automated DevOps lifecycle for the CSE 816 capstone.
+This SRS defines the requirements for a web-based Lost & Found platform that helps people report lost or found belongings and discover possible matches. The platform will use image similarity as one signal, combined with item category, textual attributes, time, and approximate location, to recommend likely matches. The system is intended to be developed incrementally and delivered through a complete automated DevOps lifecycle.
 
 ## 1.2 Product Scope
 
@@ -184,7 +182,7 @@ The system is a browser-based application with a frontend, backend API, relation
 
 - Team size is two; implementation should be divided into independently testable modules.
 
-- All core functionality must run locally for viva demonstration.
+- All core functionality must run locally for demonstration.
 
 - Images must be validated and size-limited; uploads must not be trusted.
 
@@ -490,7 +488,7 @@ The backend shall expose a versioned REST API, proposed prefix /api/v1. JSON is 
 
 ## 7.1 Intended ML Capability
 
-The matching component shall use a pretrained image representation model to generate embeddings for item photographs and compare them with embeddings of eligible candidate listings. A simple cosine similarity baseline is acceptable for the capstone; a custom-trained model is not required. Metadata-based scoring shall supplement visual similarity.
+The matching component shall use a pretrained image representation model to generate embeddings for item photographs and compare them with embeddings of eligible candidate listings. A simple cosine similarity baseline is acceptable for this project; a custom-trained model is not required. Metadata-based scoring shall supplement visual similarity.
 
 ## 7.2 Matching Pipeline
 
@@ -641,7 +639,7 @@ The team shall create a small test set containing positive and negative pairs (e
 
 - Users should be warned not to publish serial numbers, ID numbers, passwords, or uniquely identifying private details.
 
-- Use synthetic data and sample images in the capstone demo; do not use real sensitive documents.
+- Use synthetic data and sample images in the demo; do not use real sensitive documents.
 
 - Define and document a deletion/retention policy even if the prototype implements only a basic deletion flow.
 
@@ -832,7 +830,7 @@ Use synthetic listings and openly licensed or team-created sample images. Datase
 
 # 14. Project Plan and Incremental Delivery
 
-The plan is intentionally incremental: establish the pipeline early, then deliver vertical slices. Dates can be adjusted to the team’s approved milestone schedule.
+The plan is intentionally incremental: establish the pipeline early, then deliver vertical slices. Dates can be adjusted to the team’s milestone schedule.
 
 | **Iteration** | **Scope** | **DevOps milestone / demo** |
 |----|----|----|
@@ -848,7 +846,7 @@ The plan is intentionally incremental: establish the pipeline early, then delive
 |----|----|----|
 | Frontend, user flows, listing/claim UX, API integration, frontend tests. | ML matching service, model evaluation, Kubernetes/Helm, observability setup. | Backend integration, CI/CD, security tests, architecture decisions, report, live demo, code review. |
 
-Both members should contribute to both application and DevOps work. Rotate responsibility for pipeline changes, deployment manifests, and code reviews so Git history and viva knowledge reflect collaboration.
+Both members should contribute to both application and DevOps work. Rotate responsibility for pipeline changes, deployment manifests, and code reviews so Git history and each member’s knowledge reflect collaboration.
 
 ## 14.2 Demo Script
 
