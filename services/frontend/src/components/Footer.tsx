@@ -21,6 +21,7 @@ export default function Footer() {
 
   return (
     <footer className="footer">
+      <span>Waldo · Lost &amp; Found</span>
       <span>
         Version: <span data-testid="version">{VERSION}</span>
       </span>
