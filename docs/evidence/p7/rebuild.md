@@ -1,6 +1,6 @@
 # Rebuild from scratch: result (Level 1)
 
-Three runs on 2026-12-01/02 (UTC). Runs 1 and 2 failed by the pass rule and found the defects; run 3 passed with the fixes, which are in PR #108 (`fix/cold-cluster-deploy`, commit 42c5a09).
+Three runs on 2026-12-01/02 (UTC). Runs 1 and 2 failed by the pass rule and found the defects; run 3 passed with the fixes, which were merged in #108 (b77de488).
 
 ## Result (run 3)
 
@@ -40,8 +40,8 @@ Checks after the deploy, run 3: `prepare.sh` "Ready for the demo." with Grafana 
 - `metrics_server`: `kubectl diff` decides; apply only, and report a change only, on a real difference.
 - `ansible-lint --profile production`: 0 failures, 0 warnings; both playbooks pass `--syntax-check`.
 
-Until #108 is merged, a Jenkins deploy to a new cluster still uses the old roles and would fail as run 1 did; #118 went green because the cluster was already warm.
+#108 is merged, so Jenkins now deploys with these roles. Run 3 ran them by hand from `site.yml`; a Jenkins deploy to a brand-new cluster with them has not been run yet. #118 went green on the already warm cluster.
 
 ## Where the logs are
 
-On the server Mac, in `~/waldo-rebuild` (mode 700), not in the repository: `run3/timeline.txt`, `run3/before-prepare.txt`, `run3/after-prepare.txt`, `run3/provision.log`, `run3/provision-rerun.log`, `run3/deploy.log`, `run3/restore.log`, `run3/story.txt` and `run3/build-118.log`, with the run 1 and run 2 logs alongside. The backups there hold user data and are deleted when no longer needed.
+On the server Mac, in `~/waldo-rebuild` (mode 700), not in the repository: `run3/timeline.txt`, `run3/before-prepare.txt`, `run3/after-prepare.txt`, `run3/provision.log`, `run3/provision-rerun.log`, `run3/deploy.log`, `run3/restore.log`, `run3/story.txt` and `run3/build-118.log`, with the run 1 and run 2 logs alongside. The backups taken during the runs held user data and have been deleted; the pre-rebuild backup is kept off the Mac.
