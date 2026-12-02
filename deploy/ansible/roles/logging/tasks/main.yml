@@ -1,11 +1,32 @@
 ---
+# A first install pulls every image, which on a new node takes longer than an upgrade may
+# (see helm_deploy).
+- name: Look for the logging release
+  ansible.builtin.command: >
+    helm status {{ logging_release }} --kube-context {{ logging_kube_context }}
+    --namespace {{ logging_namespace }}
+  register: logging_status
+  changed_when: false
+  failed_when: false
+  when: logging_enabled | bool
+
+- name: Pull the logging images into the kind nodes
+  ansible.builtin.include_role:
+    name: node_images
+  vars:
+    node_images_release: "{{ logging_release }}"
+    node_images_chart: "{{ logging_chart_path }}"
+    node_images_args: "--namespace {{ logging_namespace }} --set waldoNamespace={{ logging_waldo_namespace }}"
+  when: logging_enabled | bool
+
 - name: Helm upgrade --install logging
   ansible.builtin.command: >
     helm upgrade --install {{ logging_release }} {{ logging_chart_path }}
     --kube-context {{ logging_kube_context }}
     --namespace {{ logging_namespace }} --create-namespace
     --set waldoNamespace={{ logging_waldo_namespace }}
-    --wait --timeout {{ logging_timeout }} --atomic
+    --wait --timeout {{ logging_install_timeout if logging_status.rc != 0 else logging_timeout }}
+    --atomic
   register: logging_result
   changed_when: "'has been upgraded' in logging_result.stdout or 'has been installed' in logging_result.stdout"
   when: logging_enabled | bool

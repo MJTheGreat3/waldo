@@ -86,6 +86,29 @@
   register: helm_deploy_policies_apply
   changed_when: "'created' in helm_deploy_policies_apply.stdout or 'configured' in helm_deploy_policies_apply.stdout"
 
+# A new cluster (or one where --atomic removed a failed first install) pulls every image
+# while Helm waits, and the api and worker restart with back-off until Postgres is up: on
+# 2026-12-01 that took longer than the 300 s an upgrade gets, and --atomic uninstalled the
+# release. A first install gets its own, longer timeout; an upgrade keeps the short one.
+- name: Look for the release
+  ansible.builtin.command: >
+    helm status {{ helm_deploy_release }} --kube-context {{ helm_deploy_kube_context }}
+    --namespace {{ helm_deploy_namespace }}
+  register: helm_deploy_status
+  changed_when: false
+  failed_when: false
+
+- name: Pull the Waldo images into the kind nodes
+  ansible.builtin.include_role:
+    name: node_images
+  vars:
+    node_images_release: "{{ helm_deploy_release }}"
+    node_images_chart: "{{ helm_deploy_chart_path }}"
+    node_images_args: >-
+      --namespace {{ helm_deploy_namespace }}
+      --set image.registry={{ dockerhub_user }} --set image.tag={{ image_tag }}
+      {{ '-f ' ~ helm_deploy_chart_path ~ '/values-' ~ helm_profile ~ '.yaml' if helm_profile else '' }}
+
 - name: Helm upgrade --install
   ansible.builtin.command: >
     helm upgrade --install {{ helm_deploy_release }} {{ helm_deploy_chart_path }}
@@ -94,7 +117,8 @@
     --set image.registry={{ dockerhub_user }}
     --set image.tag={{ image_tag }}
     {{ '-f ' ~ helm_deploy_chart_path ~ '/values-' ~ helm_profile ~ '.yaml' if helm_profile else '' }}
-    --wait --timeout {{ helm_deploy_rollout_timeout }} --atomic
+    --wait --timeout {{ helm_deploy_install_timeout if helm_deploy_status.rc != 0 else helm_deploy_rollout_timeout }}
+    --atomic
   register: helm_deploy_result
   changed_when: "'has been upgraded' in helm_deploy_result.stdout or 'has been installed' in helm_deploy_result.stdout"
 
@@ -103,23 +127,3 @@
     kubectl --context {{ helm_deploy_kube_context }} -n {{ helm_deploy_namespace }}
     rollout status deployment -l app.kubernetes.io/part-of=waldo --timeout={{ helm_deploy_rollout_timeout }}
   changed_when: false
-
-# Every build pulls its images into the kind node by a new tag, and nothing removed the old
-# ones: by 2026-12-01 they filled the VM disk past Elasticsearch's flood-stage watermark,
-# which made the logging deploy fail. Prune the images no container uses, now that the
-# rollout is done; a rollback pulls its images from Docker Hub again. kind nodes are Docker
-# containers named like the Kubernetes nodes. Housekeeping must not fail a deploy.
-- name: List the kind nodes
-  ansible.builtin.command: >
-    kubectl --context {{ helm_deploy_kube_context }} get nodes --output name
-  register: helm_deploy_nodes
-  changed_when: false
-
-- name: Remove images no container uses from the kind nodes
-  ansible.builtin.command: >
-    docker --context {{ helm_deploy_docker_context }} exec {{ item | replace('node/', '') }}
-    crictl --timeout {{ helm_deploy_prune_timeout }} rmi --prune
-  loop: "{{ helm_deploy_nodes.stdout_lines }}"
-  register: helm_deploy_prune
-  changed_when: "'Deleted' in helm_deploy_prune.stdout"
-  failed_when: false

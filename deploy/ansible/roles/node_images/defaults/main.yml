@@ -1,0 +1,10 @@
+---
+# Set by the role that includes this one: the release, its chart and the arguments it is
+# installed with, so the rendered images are exactly the ones Helm will ask for.
+node_images_release: ""
+node_images_chart: ""
+node_images_args: ""
+node_images_kube_context: "{{ waldo_kube_context }}"
+node_images_docker_context: "{{ waldo_docker_context }}"
+# A pull is one request to containerd; the elasticsearch image alone took 4 min 40 s.
+node_images_pull_timeout: 1800s

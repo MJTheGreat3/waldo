@@ -1,12 +1,31 @@
 ---
 # Runs after helm_deploy: the chart's roles and role bindings live in the
 # Waldo namespace, which has to exist first.
+# A first install pulls every image, which on a new node takes longer than an upgrade may
+# (see helm_deploy).
+- name: Look for the monitoring release
+  ansible.builtin.command: >
+    helm status {{ monitoring_release }} --kube-context {{ monitoring_kube_context }}
+    --namespace {{ monitoring_namespace }}
+  register: monitoring_status
+  changed_when: false
+  failed_when: false
+
+- name: Pull the monitoring images into the kind nodes
+  ansible.builtin.include_role:
+    name: node_images
+  vars:
+    node_images_release: "{{ monitoring_release }}"
+    node_images_chart: "{{ monitoring_chart_path }}"
+    node_images_args: "--namespace {{ monitoring_namespace }} --set waldoNamespace={{ monitoring_waldo_namespace }}"
+
 - name: Helm upgrade --install monitoring
   ansible.builtin.command: >
     helm upgrade --install {{ monitoring_release }} {{ monitoring_chart_path }}
     --kube-context {{ monitoring_kube_context }}
     --namespace {{ monitoring_namespace }} --create-namespace
     --set waldoNamespace={{ monitoring_waldo_namespace }}
-    --wait --timeout {{ monitoring_timeout }} --atomic
+    --wait --timeout {{ monitoring_install_timeout if monitoring_status.rc != 0 else monitoring_timeout }}
+    --atomic
   register: monitoring_result
   changed_when: "'has been upgraded' in monitoring_result.stdout or 'has been installed' in monitoring_result.stdout"
