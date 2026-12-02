@@ -8,3 +8,5 @@
     - { role: helm_deploy, tags: [helm_deploy] }
     - { role: monitoring, tags: [monitoring] }
     - { role: logging, tags: [logging] }
+    # Last, so a failed release keeps the images it pulled for the next attempt.
+    - { role: node_prune, tags: [node_prune] }

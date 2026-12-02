@@ -6,3 +6,5 @@ monitoring_chart_path: "{{ playbook_dir }}/../helm/monitoring"
 monitoring_waldo_namespace: waldo
 monitoring_kube_context: "{{ waldo_kube_context }}"
 monitoring_timeout: 300s
+# A first install on a new node pulls every image.
+monitoring_install_timeout: 900s

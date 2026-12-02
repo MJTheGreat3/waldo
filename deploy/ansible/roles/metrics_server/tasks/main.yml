@@ -1,9 +1,18 @@
 ---
+# kubectl apply reports the Deployment "configured" on every run although nothing changes,
+# so the server-side diff decides: exit 0 is no difference, 1 is a difference, more is an error.
+- name: Compare metrics-server with the cluster
+  ansible.builtin.command: >
+    kubectl --context {{ metrics_server_kube_context }} diff -f {{ metrics_server_manifest }}
+  register: metrics_server_diff
+  changed_when: false
+  failed_when: metrics_server_diff.rc > 1
+
 - name: Apply metrics-server
   ansible.builtin.command: >
     kubectl --context {{ metrics_server_kube_context }} apply -f {{ metrics_server_manifest }}
-  register: metrics_server_apply
-  changed_when: "'created' in metrics_server_apply.stdout or 'configured' in metrics_server_apply.stdout"
+  when: metrics_server_diff.rc == 1
+  changed_when: true
 
 - name: Wait for it to roll out
   ansible.builtin.command: >

@@ -1,0 +1,23 @@
+---
+# Every build pulls its images into the kind node by a new tag, and nothing removed the old
+# ones: by 2026-12-01 they filled the VM disk past Elasticsearch's flood-stage watermark. So
+# images no container uses are pruned, as the last step of site.yml: if an earlier release
+# failed, the play stops before this, and the next attempt still finds the images it pulled
+# (pruning between releases had removed a failed logging install's images, so every retry
+# pulled them again and timed out again). A rollback pulls its images from Docker Hub again.
+# kind nodes are Docker containers named like the Kubernetes nodes. Housekeeping never fails
+# a deploy.
+- name: List the kind nodes
+  ansible.builtin.command: >
+    kubectl --context {{ node_prune_kube_context }} get nodes --output name
+  register: node_prune_nodes
+  changed_when: false
+
+- name: Remove images no container uses from the kind nodes
+  ansible.builtin.command: >
+    docker --context {{ node_prune_docker_context }} exec {{ item | replace('node/', '') }}
+    crictl --timeout {{ node_prune_timeout }} rmi --prune
+  loop: "{{ node_prune_nodes.stdout_lines }}"
+  register: node_prune_result
+  changed_when: "'Deleted' in node_prune_result.stdout"
+  failed_when: false

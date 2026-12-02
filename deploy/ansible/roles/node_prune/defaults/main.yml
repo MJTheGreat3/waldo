@@ -1,0 +1,5 @@
+---
+node_prune_kube_context: "{{ waldo_kube_context }}"
+node_prune_docker_context: "{{ waldo_docker_context }}"
+# crictl's own default of 2 s is too short to remove hundreds of images.
+node_prune_timeout: 120s

@@ -1,0 +1,38 @@
+---
+# Pulls a release's images into the kind nodes before Helm installs it. On a new node every
+# image has to be downloaded, and a Deployment that is still waiting for its image when its
+# progress deadline (600 s) runs out is marked failed, which ends the install whatever
+# Helm's own timeout is: on 2026-12-01 Kibana failed that way while Elasticsearch, slow to
+# pull from docker.elastic.co, held it up. Pulled first, the pods start at once. Images
+# already on the node are skipped, so an ordinary deploy pulls only its new app images.
+- name: Render the chart for its images, release {{ node_images_release }}
+  ansible.builtin.command: >
+    helm template {{ node_images_release }} {{ node_images_chart }} {{ node_images_args }}
+  register: node_images_render
+  changed_when: false
+
+- name: List the kind nodes, release {{ node_images_release }}
+  ansible.builtin.command: >
+    kubectl --context {{ node_images_kube_context }} get nodes --output name
+  register: node_images_nodes
+  changed_when: false
+
+- name: Check which images each node has, release {{ node_images_release }}
+  ansible.builtin.command: >
+    docker --context {{ node_images_docker_context }} exec {{ item.0 | replace('node/', '') }}
+    crictl inspecti --output go-template --template '{% raw %}{{ .status.id }}{% endraw %}' {{ item.1 }}
+  loop: "{{ node_images_nodes.stdout_lines | product(node_images_wanted) | list }}"
+  vars:
+    node_images_wanted: "{{ node_images_render.stdout | regex_findall('(?m)^\\s*-?\\s*image:\\s*[\"\\x27]?([^\"\\x27\\s]+)') | unique }}"
+  register: node_images_present
+  changed_when: false
+  failed_when: false
+
+- name: Pull the missing images into the kind nodes, release {{ node_images_release }}
+  ansible.builtin.command: >
+    docker --context {{ node_images_docker_context }} exec {{ item.item.0 | replace('node/', '') }}
+    crictl --timeout {{ node_images_pull_timeout }} pull {{ item.item.1 }}
+  loop: "{{ node_images_present.results | selectattr('rc', 'ne', 0) | list }}"
+  loop_control:
+    label: "{{ item.item.1 }}"
+  changed_when: true

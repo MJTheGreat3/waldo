@@ -13,9 +13,8 @@ helm_deploy_kyverno_registry_secret: dockerhub-credentials
 helm_deploy_dockerhub_token: "{{ lookup('env', 'DOCKERHUB_PSW') }}"
 helm_deploy_vault_addr: "{{ waldo_vault_addr }}"
 helm_deploy_vault_secrets_dir: "{{ waldo_vault_secrets_dir }}"
-# First install pulls the data store images and provisions volumes.
+# An upgrade pulls only the new app images.
 helm_deploy_rollout_timeout: 300s
-# For pruning unused images from the kind nodes after a deploy. crictl's own default of 2s
-# is too short to remove hundreds of images.
-helm_deploy_docker_context: "{{ waldo_docker_context }}"
-helm_deploy_prune_timeout: 120s
+# A first install on a new node pulls every image (the matcher, Postgres and SeaweedFS take
+# over a minute each) and waits for Postgres before the api can migrate.
+helm_deploy_install_timeout: 900s

@@ -9,3 +9,5 @@ logging_waldo_namespace: waldo
 logging_enabled: "{{ (helm_profile | default('')) != 'small' }}"
 # The first install pulls about 1.5 GB of images and Elasticsearch takes a while to start.
 logging_timeout: 600s
+# A first install on a new node pulls every image (about 1.5 GB for this stack).
+logging_install_timeout: 1200s
