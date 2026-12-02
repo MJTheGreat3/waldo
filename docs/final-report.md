@@ -125,7 +125,7 @@ NFR-018 (current desktop and mobile browsers) was checked in Chromium, including
 | AC-01 to 03 | met | api and browser tests; the demo |
 | AC-04 to 06 | met | the match shows in the browser within seconds; matching runs in the worker after publish |
 | AC-07 to 09 | met | claims, moderation and authorization tests; a full-story browser run on the cluster |
-| AC-10 | met | `site.yml` and `provision.yml`; the runbook has setup, backup and rebuild |
+| AC-10 | met | `site.yml` and `provision.yml`; the runbook has setup, backup and rebuild; a clean Level 1 rebuild passed in 25 minutes ([evidence/p7](evidence/p7/rebuild.md)) |
 | AC-11 | met | the pipeline above |
 | AC-12 | met | Prometheus targets, two Grafana dashboards, the Kibana dashboard |
 | AC-13 | met | pod crash and failure injection; recovery visible in Grafana |
@@ -150,7 +150,7 @@ Two people worked on one repository through pull requests, each reviewed and app
 
 ## 10. Limitations and what is still open
 
-- **Not yet done.** The recorded backup demo (AC-15) and the rebuild-from-scratch test of the server Mac.
+- **Not yet done.** The recorded backup demo (AC-15).
 - **Run but not yet copied into the evidence files.** The backup and restore test and the database-down 503 passed on the server (results in #100 and in this report, section 6). The NFR-002 run is in [evidence/p6](evidence/p6/report.md).
 - **Matcher data.** The evaluation pairs share a background across both frames, which is easier than real owner and finder photos, so the 0.5 visual floor is provisional. Embeddings are keyed by model version, so a listing not matched since the model changed needs a backfill job before it ranks against new listings.
 - **Single node.** Postgres, Redis and SeaweedFS are single replicas on one machine. A node loss is a restore from backup, not a failover.
