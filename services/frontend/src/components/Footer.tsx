@@ -21,7 +21,7 @@ export default function Footer() {
 
   return (
     <footer className="footer">
-      <span>Waldo · Lost &amp; Found</span>
+      <span>Waldo · Lost &amp; Found · Matched by photo</span>
       <span>
         Version: <span data-testid="version">{VERSION}</span>
       </span>
